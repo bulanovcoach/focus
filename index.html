@@ -46,8 +46,10 @@ body.running.paused #restartBtn{visibility:visible}
 .sec{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:10px 22px;font-weight:600;min-height:44px}
 .link{border:0;background:none;color:var(--mut);font-size:14px;padding:6px 10px}
 #sceneNow{font-size:14px;color:var(--mut);text-align:center;min-height:20px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500;min-height:32px;white-space:nowrap}
+.chips{position:relative;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 50%;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));scrollbar-width:none;-webkit-overflow-scrolling:touch;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;scroll-snap-align:center;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:500;min-height:36px;white-space:nowrap;color:var(--mut);transition:color .2s,background .2s,border-color .2s}
 .chip[aria-pressed="true"]{border-color:var(--acc);background:var(--acc-soft);color:var(--fg)}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--sunk);border-radius:12px;padding:4px;gap:4px}
 .seg button{border:0;background:transparent;border-radius:9px;padding:9px 0;font-weight:600;min-height:40px}
@@ -325,9 +327,14 @@ vvol.oninput=vals;vrate.oninput=vals;document.getElementById("voice").addEventLi
 document.querySelectorAll(".dots").forEach(d=>{for(let i=1;i<=5;i++){const b=document.createElement("button");b.setAttribute("aria-label","Уровень "+i);b.onclick=()=>{lvlEl.value=i;levelChanged();};d.appendChild(b);}});
 
 lvlEl.oninput=levelChanged;lvlDown.onclick=()=>{lvlEl.value=+lvlEl.value-1;levelChanged();};lvlUp.onclick=()=>{lvlEl.value=+lvlEl.value+1;levelChanged();};const scEl=document.getElementById("scene");scEl.innerHTML=`<option value="random">случайная</option>`+Object.entries(SCENES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("");scEl.onchange=()=>{if(!run)randomize();};
-const chips=document.getElementById("sceneChips");Object.entries(SCENES).map(([k,v])=>[k,v.n]).forEach(([k,n])=>{const b=document.createElement("button");b.className="chip";b.textContent=n;b.dataset.k=k;b.onclick=()=>{manual=false;scEl.value=k;scEl.onchange();chipState();};chips.appendChild(b);});
+const chips=document.getElementById("sceneChips");Object.entries(SCENES).map(([k,v])=>[k,v.n]).forEach(([k,n])=>{const b=document.createElement("button");b.className="chip";b.textContent=n;b.dataset.k=k;b.onclick=()=>centerChip(b,true);chips.appendChild(b);});
 {const ks=Object.keys(SCENES).filter(k=>k!="all");scEl.value=ks[Math.floor(Math.random()*ks.length)];}
 function chipState(){[...chips.children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.k==scEl.value));}chipState();
+function centerChip(b,smooth){chips.scrollTo({left:b.offsetLeft-(chips.clientWidth-b.offsetWidth)/2,behavior:smooth?"smooth":"auto"});}
+function pickCentered(){const mid=chips.scrollLeft+chips.clientWidth/2;let best=null,bd=1e9;for(const b of chips.children){const d=Math.abs(b.offsetLeft+b.offsetWidth/2-mid);if(d<bd){bd=d;best=b;}}
+  if(best&&best.dataset.k!=scEl.value&&!run){manual=false;scEl.value=best.dataset.k;scEl.onchange();chipState();}}
+let chipT;chips.addEventListener("scroll",()=>{clearTimeout(chipT);chipT=setTimeout(pickCentered,140);},{passive:true});
+requestAnimationFrame(()=>{const b=[...chips.children].find(x=>x.dataset.k==scEl.value);if(b)centerChip(b,false);});
 const durEl=document.getElementById("dur");
 const DUR={3:[1.25,1.25,0.5],6:[2.5,2.5,1],12:[5,5,2]};
 const fm=v=>{const t=Math.round(+v*60);return ((t>=60?Math.floor(t/60)+" мин ":"")+(t%60?t%60+" с":"")).trim();};
