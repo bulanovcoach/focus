@@ -209,15 +209,17 @@ const LEVELS={
  5:{n:"очень сложно",cnt:[9,10],g:[6,1.8],seg:40,emph:0.7,dir:"mix",hint:"Цель будет тише остальных, часть команд называет только направление."}};
 const lvlEl=document.getElementById("lvl");
 const L=()=>LEVELS[+lvlEl.value];
-function showLvl(){const l=L(),v=+lvlEl.value;document.querySelectorAll("#lvlTxt,.lvlTxt").forEach(e=>e.textContent=l.n[0].toUpperCase()+l.n.slice(1));document.getElementById("lvlInfo").textContent=l.hint;
+function showLvl(){const l=L(),v=+lvlEl.value;document.querySelectorAll("#lvlTxt,.lvlTxt").forEach(e=>e.textContent=l.n[0].toUpperCase()+l.n.slice(1));const n=run?Object.keys(live).length:(manual?KEYS.filter(k=>state[k].on).length:(typeof countFor=="function"&&typeof curScene!="undefined"?countFor():0));document.getElementById("lvlInfo").textContent=(n?n+" "+plur(n)+" · ":"")+l.hint;
   document.querySelectorAll(".dots").forEach(d=>[...d.children].forEach((b,i)=>b.classList.toggle("f",i<v)));}
 let manual=false;
 const state={};KEYS.forEach((k,i)=>state[k]={on:false,dir:DIRS[i%8][1],vol:0.8});
 function randomize(){const sv=document.getElementById("scene").value;curScene=sv=="random"?(a=>a[Math.floor(Math.random()*a.length)])(Object.keys(SCENES).filter(x=>x!="all")):sv;
   
-  const c=L().cnt,n=Math.min(sceneKeys().length,c[0]+Math.floor(Math.random()*(c[1]-c[0]+1))),pick=[...sceneKeys()].sort(()=>Math.random()-.5).slice(0,n);const dirs=[...DIRS].sort(()=>Math.random()-.5);
+  const n=countFor(),pick=[...sceneKeys()].sort(()=>Math.random()-.5).slice(0,n);const dirs=[...DIRS].sort(()=>Math.random()-.5);
   KEYS.forEach(k=>state[k].on=false);pick.forEach((k,i)=>{state[k]={on:true,dir:dirs[i%8][1],vol:+rnd(0.6,1).toFixed(2)};});render();sceneInfo();}
-function sceneInfo(force){if(!force&&!run&&!manual&&document.getElementById("scene").value=="random"){document.getElementById("sceneNow").textContent="Обстановка выпадет при старте";return;}const n=KEYS.filter(k=>state[k].on).length;document.getElementById("sceneNow").textContent=`${SCENES[curScene].n} · ${n} ${n<5?"звука":"звуков"}`;}
+function sceneInfo(force){if(!force&&!run&&!manual&&document.getElementById("scene").value=="random"){document.getElementById("sceneNow").textContent="Обстановка выпадет при старте";return;}document.getElementById("sceneNow").textContent=SCENES[curScene].n;showLvl();}
+function countFor(){const c=L().cnt;return Math.min(sceneKeys().length,Math.round((c[0]+c[1])/2));}
+const plur=n=>n%10==1&&n%100!=11?"звук":(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?"звука":"звуков";
 const dirName=a=>DIRS.find(d=>d[1]==a)[0];
 function render(){const L=document.getElementById("list");L.innerHTML="";const all=document.getElementById("showAll").checked;KEYS.filter(k=>all||state[k].on||sceneKeys().includes(k)).forEach(k=>{const s=state[k],r=document.createElement("div");r.className="snd"+(s.on?" on":"");r.id="r_"+k;
   r.innerHTML=`<input type=checkbox ${s.on?"checked":""}><span>${SOUNDS[k].name}</span><select>${DIRS.map(d=>`<option value=${d[1]} ${d[1]==s.dir?"selected":""}>${d[0]}</option>`).join("")}</select><input class=vol type=range min=0 max=1 step=0.05 value=${s.vol}><button class=tst title="Прослушать">♪</button>`;
@@ -291,12 +293,12 @@ async function addSound(){const free=sceneKeys().filter(k=>!state[k].on);if(!fre
   const used=activeKeys().map(x=>state[x].dir);const dirs=DIRS.map(d=>d[1]).sort((a,b)=>used.filter(u=>u==a).length-used.filter(u=>u==b).length||Math.random()-.5);
   state[k]={on:true,dir:dirs[0],vol:+rnd(0.6,1).toFixed(2)};render();const buf=await loadBuf(k);if(run&&state[k].on&&!live[k])live[k]=makeVoice(k,bus||master,buf);}
 function removeSound(){const c=activeKeys().filter(k=>!run||k!=run.target);if(activeKeys().length<=2||!c.length)return;const k=c[Math.floor(Math.random()*c.length)];live[k].stop();delete live[k];state[k].on=false;render();}
-function levelChanged(){showLvl();if(!run||run.ph>=4)return;clearTimeout(lvlTimer);lvlTimer=setTimeout(()=>{const l=L();
+function levelChanged(){if(!run&&!manual)randomize();showLvl();if(!run||run.ph>=4)return;clearTimeout(lvlTimer);lvlTimer=setTimeout(()=>{const l=L();
   if(adjCnt.checked){const want=Math.round((l.cnt[0]+l.cnt[1])/2);let n=activeKeys().length;while(n<want){addSound();n++;}while(n>want&&n>2){removeSound();n--;}}
   if(run.target)setTarget(run.target);const v=+lvlEl.value;if(v===run.lastLvl)return;run.lastLvl=v;
   const ids=["lvl"+v],k=run.target&&live[run.target]?run.target:null,a=k?"dir_"+state[k].dir:null,withDir=l.dir=="both"||(l.dir=="check"&&sayDir.checked);
   if(run.ph==1&&k)ids.push("only_"+k,...(withDir?[a]:[]));else if(run.ph==2&&k)ids.push(...label(k));else if(run.ph==3)ids.push("ph3rem");
-  cmd(ids,run.target);hl(run.target);},900);}
+  cmd(ids,run.target);hl(run.target);setTimeout(showLvl,400);},900);}
 function hl(k){document.querySelectorAll(".snd.target").forEach(e=>e.classList.remove("target"));if(k)document.getElementById("r_"+k).classList.add("target");}
 function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
 async function startSession(){try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>window._wl=l).catch(()=>{});}catch(e){}initAudio();ctx.resume();if(!manual)randomize();sceneInfo(true);
