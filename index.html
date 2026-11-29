@@ -39,8 +39,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#start.loading::after{animation-duration:3s}}
 .pausebox{display:none;flex-direction:column;align-items:center;gap:6px;margin-top:6px}
-body.running .pausebox{display:flex;visibility:hidden}
-body.running.paused .pausebox{visibility:visible}
+body.running .pausebox{display:flex}
+#restartBtn{visibility:hidden}
+body.running.paused #restartBtn{visibility:visible}
 .sec{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:10px 22px;font-weight:600;min-height:44px}
 .link{border:0;background:none;color:var(--mut);font-size:14px;padding:6px 10px}
 #sceneNow{font-size:14px;color:var(--mut);text-align:center;min-height:20px}
