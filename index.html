@@ -2,84 +2,152 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Тренировка внимания</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
 <style>
-:root{--bg:#f6f5f2;--card:#fff;--fg:#222;--mut:#777;--acc:#2f6f5e;--hl:#e3f1ec;--bd:#ddd}
-@media (prefers-color-scheme:dark){:root{--bg:#16181a;--card:#202326;--fg:#eee;--mut:#999;--acc:#6cc5a8;--hl:#24403a;--bd:#333}}
+/* Тихая комната: один центральный круг-кнопка, всё остальное вторично */
+:root{
+  --bg:#eef1ee;--surface:#ffffff;--sunk:#e4e9e5;--fg:#1d2522;--mut:#66736e;--line:#d3dbd6;
+  --acc:#3f7a68;--acc-fg:#ffffff;--acc-soft:#dbe8e2;--stop:#b25a49;
+  --font:"Manrope",-apple-system,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111614;--surface:#1a211e;--sunk:#141a18;--fg:#e4ebe7;--mut:#8b9893;--line:#2b3531;
+  --acc:#7cc2a9;--acc-fg:#0f1513;--acc-soft:#203029;--stop:#d9826f;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111614;--surface:#1a211e;--sunk:#141a18;--fg:#e4ebe7;--mut:#8b9893;--line:#2b3531;
+  --acc:#7cc2a9;--acc-fg:#0f1513;--acc-soft:#203029;--stop:#d9826f;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 -apple-system,system-ui,sans-serif}
-main{max-width:720px;margin:0 auto;padding:16px}
-h1{font-size:22px;margin:8px 0 4px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:12px 0}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.snd{display:grid;grid-template-columns:24px 1fr 110px 90px 34px;gap:8px;align-items:center;padding:6px;border-radius:8px}
-.snd.on{background:var(--hl)}
-.snd.target{outline:2px solid var(--acc)}
-button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg);cursor:pointer}
-button.pri.on{background:#b5473a;border-color:#b5473a}
-button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
-select,input[type=number]{font:inherit;padding:4px;border-radius:6px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
-input[type=number]{width:60px}
-input[type=range]{width:100%}
-.mut{color:var(--mut);font-size:14px}
-#status{font-size:18px;height:280px;overflow:hidden}
-#cmd{font-size:clamp(24px,5vw,34px);line-height:1.25;font-weight:600;color:var(--acc);margin-top:6px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
-@media (max-width:520px){.snd{grid-template-columns:24px 1fr 90px;}.snd .vol,.snd .tst{grid-column:2/4}}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--fg);font:16px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+main{max-width:560px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
+h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em;text-align:center}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:8px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hero{display:flex;flex-direction:column;align-items:center;gap:10px}
+#start{width:168px;height:168px;border-radius:50%;border:0;background:var(--acc);color:var(--acc-fg);font-size:20px;font-weight:700;box-shadow:0 0 0 10px var(--acc-soft);transition:transform .15s,background .2s}
+#start:active{transform:scale(.97)}
+#start.on{background:var(--stop);box-shadow:0 0 0 10px color-mix(in srgb,var(--stop) 18%,transparent);width:120px;height:120px;font-size:16px}
+#sceneNow{font-size:14px;color:var(--mut);text-align:center;min-height:20px}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;text-align:left;font-size:15px;font-weight:500;min-height:44px}
+.chip[aria-pressed="true"]{border-color:var(--acc);background:var(--acc-soft);color:var(--fg)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--sunk);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;border-radius:9px;padding:9px 0;font-weight:600;min-height:40px}
+.seg button[aria-pressed="true"]{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.lvl{display:flex;align-items:center;gap:12px}
+.lvl .pm{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:22px;line-height:1;flex:none}
+.dots{flex:1;display:flex;justify-content:space-between;gap:6px}
+.dots button{flex:1;height:10px;border-radius:5px;border:0;background:var(--line);padding:0}
+.dots button.f{background:var(--acc)}
+.lvlname{font-weight:700}
+#lvlInfo{font-size:14px;color:var(--mut);margin-top:6px}
+#lvl{display:none}
+.again{align-self:center;border:0;background:none;color:var(--acc);font-weight:600;font-size:14px;padding:6px 10px}
+/* сеанс */
+.stage{display:none;flex-direction:column;align-items:center;gap:18px;text-align:center}
+body.running .stage{display:flex}
+body.running .setup,body.running .foot{display:none}
+#phase{font-size:14px;font-weight:600;color:var(--mut);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#status{width:100%;min-height:46vh;display:flex;align-items:center;justify-content:center;padding:8px}
+#cmd{font-size:clamp(28px,8vw,40px);line-height:1.22;font-weight:700;color:var(--fg);text-wrap:balance;letter-spacing:-.01em}
+.stage .lvl{width:100%;max-width:340px}
+/* настройки */
+details{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+summary{list-style:none;padding:14px 16px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--mut)}
+details[open] summary::after{content:"−"}
+.set{padding:0 16px 16px;display:flex;flex-direction:column;gap:14px}
+.field{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.field .top{display:flex;justify-content:space-between;color:var(--mut)}
+.check{display:flex;gap:10px;align-items:center;font-size:14px}
+select{font:inherit;font-size:15px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);max-width:100%}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px}
+#list{display:flex;flex-direction:column;gap:6px}
+.snd{display:grid;grid-template-columns:20px minmax(0,1fr) 124px 38px;gap:8px 8px;align-items:center;padding:8px 10px;border-radius:10px;border:1px solid transparent}
+.snd.on{background:var(--acc-soft)}
+.snd.target{border-color:var(--acc)}
+.snd span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.snd select{padding:6px 4px;font-size:13px;width:124px}
+.snd .vol{grid-column:2/4}
+.snd .tst{grid-column:4;grid-row:1;width:40px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface)}
+.foot{font-size:13px;color:var(--mut);text-align:center;line-height:1.5}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body><main>
 <h1>Тренировка внимания</h1>
-<div class="mut">На iPhone выключите беззвучный режим, иначе звуки не будут слышны. По мотивам ATT. Записи: freesound.org (CC0). Используйте наушники: звуки разнесены в пространстве.</div>
 
-<div class="card">
-  <div class="row">
-    <button class="pri" id="start">▶ Начать</button>
-    <button id="stop" hidden>■ Стоп</button>
-    <label>Обстановка <select id="scene"></select></label>
-    <button id="rand">🎲 Случайный набор</button>
+<section class="hero">
+  <button id="start">▶ Начать</button>
+  <button id="stop" hidden>■ Стоп</button>
+  <div id="sceneNow"></div>
+</section>
+
+<section class="stage" aria-live="polite">
+  <div id="phase">Готово к запуску</div>
+  <div id="status"><div id="cmd"></div></div>
+  <div class="lvl">
+    <button class="pm" data-d="-1" aria-label="Легче">−</button>
+    <div style="flex:1"><div class="lvlname lvlTxt"></div><div class="dots"></div></div>
+    <button class="pm" data-d="1" aria-label="Сложнее">+</button>
+  </div>
+</section>
+
+<section class="setup">
+  <div class="lbl">Обстановка</div>
+  <div class="chips" id="sceneChips"></div>
+  <select id="scene" hidden></select>
+</section>
+<button class="again setup" id="rand">Перемешать звуки</button>
+
+<section class="setup">
+  <div class="lbl">Длительность</div>
+  <div class="seg" id="durSeg"><button data-v="3">3 мин</button><button data-v="6">6 мин</button><button data-v="12">12 мин</button></div>
+  <select id="dur" hidden><option value="3">3</option><option value="6">6</option><option value="12" selected>12</option></select>
+  <span id="durInfo" hidden></span>
+</section>
+
+<section class="setup">
+  <div class="lbl">Сложность</div>
+  <div class="lvl">
+    <button class="pm" id="lvlDown" aria-label="Легче">−</button>
+    <div style="flex:1"><div class="lvlname" id="lvlTxt"></div><div class="dots"></div></div>
+    <button class="pm" id="lvlUp" aria-label="Сложнее">+</button>
+  </div>
+  <div id="lvlInfo"></div>
+  <input type="range" id="lvl" min="1" max="5" step="1" value="3">
+</section>
+
+<details class="setup">
+  <summary>Настройки</summary>
+  <div class="set">
+    <label class="field"><span class="top"><span>Громкость звуков</span><span id="mvolV"></span></span><input type="range" id="mvol" min="0" max="1" step="0.01" value="0.7"></label>
+    <label class="field"><span class="top"><span>Громкость голоса</span><span id="vvolV"></span></span><input type="range" id="vvol" min="0" max="1" step="0.05" value="1"></label>
+    <label class="field"><span class="top"><span>Голос</span></span><select id="voice"></select></label>
+    <label class="field" id="rateF"><span class="top"><span>Темп системного голоса</span><span id="vrateV"></span></span><input type="range" id="vrate" min="0.6" max="1.4" step="0.05" value="0.9"></label>
+    <label class="field"><span class="top"><span>Порядок переключений</span></span><select id="order"><option value="random">случайный</option><option value="cycle">по кругу</option></select></label>
+    <label class="check"><input type="checkbox" id="sayDir" checked> Называть направление (на среднем уровне)</label>
+    <label class="check"><input type="checkbox" id="adjCnt" checked> Менять число звуков вместе со сложностью</label>
     <input type="checkbox" id="autoRand" hidden>
+    <div hidden>
+      <input type="number" id="p1" value="5"><input type="number" id="p2" value="5"><input type="number" id="p3" value="2">
+    </div>
+    <div>
+      <div class="field"><span class="top"><span>Звуки обстановки</span><label class="check" style="font-size:13px"><input type="checkbox" id="showAll"> все звуки</label></span></div>
+      <div id="list"></div>
+    </div>
   </div>
-  <div class="row" style="margin-top:12px">
-    <label>Длительность
-      <select id="dur"><option value="3">3 мин</option><option value="6">6 мин</option><option value="12" selected>12 мин (как в ATT)</option></select></label>
-    <span class="mut" id="durInfo"></span>
-  </div>
-  <div class="row" style="margin-top:12px">
-    <button id="lvlDown" aria-label="Легче">−</button>
-    <label style="flex:1;min-width:0">Сложность: <b id="lvlTxt"></b> <span class="mut">(можно менять во время сеанса)</span><input type="range" id="lvl" min="1" max="5" step="1" value="3"></label>
-    <button id="lvlUp" aria-label="Сложнее">+</button>
-  </div>
-  <div class="mut" id="sceneNow"></div>
-  <div class="mut" id="lvlInfo"></div>
-  <label class="mut"><input type="checkbox" id="adjCnt" checked> менять число звуков вместе со сложностью во время сеанса</label>
-  <div id="status" class="card" style="margin-bottom:0"><div id="phase" class="mut">Готово к запуску</div><div id="cmd"></div></div>
-</div>
+</details>
 
-<div class="card">
-  <div class="row" hidden>
-    <label>Выборочное <input type="number" id="p1" value="5" min="0" step="0.5"></label>
-    <label>Переключение <input type="number" id="p2" value="5" min="0" step="0.5"></label>
-    <label>Распределённое <input type="number" id="p3" value="2" min="0" step="0.5"></label>
-  </div>
-  <div class="row" style="margin-top:8px">
-    <label>Порядок переключений
-      <select id="order"><option value="random">случайный</option><option value="cycle">по кругу</option></select></label>
-    <label><input type="checkbox" id="sayDir" checked> называть направление</label>
-  </div>
-  <div class="row" style="margin-top:8px">
-    <label style="flex:1">Громкость звуков <input type="range" id="mvol" min="0" max="1" step="0.01" value="0.7"></label>
-    <label style="flex:1">Громкость голоса <input type="range" id="vvol" min="0" max="1" step="0.05" value="1"></label>
-    <label style="flex:1">Темп речи <input type="range" id="vrate" min="0.6" max="1.4" step="0.05" value="0.9"></label>
-  </div>
-  <div class="row" style="margin-top:8px"><label>Голос <select id="voice"></select></label></div>
-</div>
-
-<div class="card">
-  <b>Звуки</b> <span class="mut">— отметьте 5–8, задайте направление и громкость, ♪ — прослушать</span>
-  <div id="list" style="margin-top:8px"></div>
-</div>
+<p class="foot">Наденьте наушники: звуки идут с разных сторон.<br>На iPhone выключите беззвучный режим.<br>По мотивам ATT · записи freesound.org (CC0)</p>
 </main>
 <script>
 const stopBtn=document.getElementById("stop");
@@ -121,16 +189,18 @@ const LEVELS={
  5:{n:"очень сложно",cnt:[9,10],g:[6,1.8],seg:40,emph:0.7,dir:"mix",hint:"Цель будет тише остальных, часть команд называет только направление."}};
 const lvlEl=document.getElementById("lvl");
 const L=()=>LEVELS[+lvlEl.value];
-function showLvl(){const l=L();document.getElementById("lvlTxt").textContent=l.n;document.getElementById("lvlInfo").textContent=`${l.cnt[0]}–${l.cnt[1]} звуков · переключение от ${l.g[0]} до ${l.g[1]} сек · одна цель в 1-й фазе ≈ ${l.seg} сек · ${l.hint}`;}
+function showLvl(){const l=L(),v=+lvlEl.value;document.querySelectorAll("#lvlTxt,.lvlTxt").forEach(e=>e.textContent=l.n[0].toUpperCase()+l.n.slice(1));document.getElementById("lvlInfo").textContent=l.hint;
+  document.querySelectorAll(".dots").forEach(d=>[...d.children].forEach((b,i)=>b.classList.toggle("f",i<v)));}
 const state={};KEYS.forEach((k,i)=>state[k]={on:false,dir:DIRS[i%8][1],vol:0.8});
 function randomize(){const sv=document.getElementById("scene").value;curScene=sv=="random"?(a=>a[Math.floor(Math.random()*a.length)])(Object.keys(SCENES).filter(x=>x!="all")):sv;
-  document.getElementById("sceneNow").textContent=sv=="random"?"Выпало: "+SCENES[curScene].n:"";
+  
   const c=L().cnt,n=Math.min(sceneKeys().length,c[0]+Math.floor(Math.random()*(c[1]-c[0]+1))),pick=[...sceneKeys()].sort(()=>Math.random()-.5).slice(0,n);const dirs=[...DIRS].sort(()=>Math.random()-.5);
-  KEYS.forEach(k=>state[k].on=false);pick.forEach((k,i)=>{state[k]={on:true,dir:dirs[i%8][1],vol:+rnd(0.6,1).toFixed(2)};});render();}
+  KEYS.forEach(k=>state[k].on=false);pick.forEach((k,i)=>{state[k]={on:true,dir:dirs[i%8][1],vol:+rnd(0.6,1).toFixed(2)};});render();sceneInfo();}
+function sceneInfo(){const n=KEYS.filter(k=>state[k].on).length;document.getElementById("sceneNow").textContent=`${SCENES[curScene].n} · ${n} ${n<5?"звука":"звуков"}`;}
 const dirName=a=>DIRS.find(d=>d[1]==a)[0];
-function render(){const L=document.getElementById("list");L.innerHTML="";KEYS.forEach(k=>{const s=state[k],r=document.createElement("div");r.className="snd"+(s.on?" on":"");r.id="r_"+k;
+function render(){const L=document.getElementById("list");L.innerHTML="";const all=document.getElementById("showAll").checked;KEYS.filter(k=>all||state[k].on||sceneKeys().includes(k)).forEach(k=>{const s=state[k],r=document.createElement("div");r.className="snd"+(s.on?" on":"");r.id="r_"+k;
   r.innerHTML=`<input type=checkbox ${s.on?"checked":""}><span>${SOUNDS[k].name}</span><select>${DIRS.map(d=>`<option value=${d[1]} ${d[1]==s.dir?"selected":""}>${d[0]}</option>`).join("")}</select><input class=vol type=range min=0 max=1 step=0.05 value=${s.vol}><button class=tst title="Прослушать">♪</button>`;
-  const [cb,,sel,vol,tst]=r.children;cb.onchange=async()=>{s.on=cb.checked;r.classList.toggle("on",s.on);if(!run)return;if(!s.on&&live[k]){if(activeKeys().length<=2){s.on=true;cb.checked=true;r.classList.add("on");return;}live[k].stop();delete live[k];if(run.target==k)run.target=null;}else if(s.on&&!live[k]){const b=await loadBuf(k);if(run&&s.on&&!live[k])live[k]=makeVoice(k,master,b);}};sel.onchange=()=>{s.dir=+sel.value;if(live[k])live[k].pan(s.dir);};vol.oninput=()=>{s.vol=+vol.value;if(live[k])live[k].g.gain.value=s.vol;};tst.onclick=()=>preview(k);L.appendChild(r);});if(run&&run.target)hl(run.target);}
+  const [cb,,sel,vol,tst]=r.children;cb.onchange=async()=>{s.on=cb.checked;sceneInfo();r.classList.toggle("on",s.on);if(!run)return;if(!s.on&&live[k]){if(activeKeys().length<=2){s.on=true;cb.checked=true;r.classList.add("on");return;}live[k].stop();delete live[k];if(run.target==k)run.target=null;}else if(s.on&&!live[k]){const b=await loadBuf(k);if(run&&s.on&&!live[k])live[k]=makeVoice(k,master,b);}};sel.onchange=()=>{s.dir=+sel.value;if(live[k])live[k].pan(s.dir);};vol.oninput=()=>{s.vol=+vol.value;if(live[k])live[k].g.gain.value=s.vol;};tst.onclick=()=>preview(k);L.appendChild(r);});if(run&&run.target)hl(run.target);}
 function makeVoice(k,dest,buf){const s=state[k],g=ctx.createGain();g.gain.value=s.vol;const p=ctx.createPanner();p.panningModel="HRTF";p.distanceModel="inverse";
   const lp=ctx.createBiquadFilter();lp.type="lowpass";lp.Q.value=0.5;const rg=ctx.createGain();
   const pan=a=>{const r=a*Math.PI/180,back=Math.pow((1-Math.cos(r))/2,2);p.positionX.value=Math.sin(r)*1.5;p.positionY.value=0;p.positionZ.value=-Math.cos(r)*1.5;lp.frequency.setTargetAtTime(18000*Math.pow(2500/18000,back),ctx.currentTime,0.05);rg.gain.setTargetAtTime(1-0.35*back,ctx.currentTime,0.05);};pan(s.dir);g.connect(lp);lp.connect(rg);rg.connect(p);p.connect(dest);
@@ -213,16 +283,25 @@ async function startSession(){try{navigator.wakeLock&&navigator.wakeLock.request
     if(ph!=run.ph)enter(ph,el);else if(el>=run.nextAt)step(ph,el);
     if(run&&run.ph<4)document.getElementById("phase").textContent=PH[run.ph]+" · "+fmt(el)+" / "+fmt(b[4]);},250);}
 function stopSession(){clearInterval(tick);clearTimeout(lvlTimer);run=null;Object.values(live).forEach(v=>v.stop());live={};speaking=false;pending=null;speechSynthesis.cancel();try{voiceSrc&&voiceSrc.stop()}catch(e){};hl(null);setBtn(false);document.getElementById("phase").textContent="Остановлено";}
-function setBtn(on){start.textContent=on?"■ Остановить":"▶ Начать";start.classList.toggle("on",on);start.disabled=false;}
-start.onclick=()=>{if(run)stopSession();else if(!start.dataset.busy)startSession();};stopBtn.onclick=stopSession;rand.onclick=randomize;mvol.oninput=()=>{if(master)master.gain.value=+mvol.value;};
+function setBtn(on){start.textContent=on?"■ Стоп":"▶ Начать";start.classList.toggle("on",on);start.disabled=false;document.body.classList.toggle("running",on);if(!on)document.getElementById("cmd").textContent="";}
+start.onclick=()=>{if(run)stopSession();else if(!start.dataset.busy)startSession();};stopBtn.onclick=stopSession;rand.onclick=randomize;mvol.oninput=()=>{if(master)master.gain.value=+mvol.value;vals();};
+function vals(){mvolV.textContent=Math.round(mvol.value*100)+"%";vvolV.textContent=Math.round(vvol.value*100)+"%";vrateV.textContent="×"+(+vrate.value).toFixed(2);rateF.hidden=document.getElementById("voice").value=="rec";}
+vvol.oninput=vals;vrate.oninput=vals;document.getElementById("voice").addEventListener("change",vals);showAll.onchange=render;
+document.querySelectorAll(".dots").forEach(d=>{for(let i=1;i<=5;i++){const b=document.createElement("button");b.setAttribute("aria-label","Уровень "+i);b.onclick=()=>{lvlEl.value=i;levelChanged();};d.appendChild(b);}});
+document.querySelectorAll(".stage .pm").forEach(b=>b.onclick=()=>{lvlEl.value=+lvlEl.value+ +b.dataset.d;levelChanged();});
 lvlEl.oninput=levelChanged;lvlDown.onclick=()=>{lvlEl.value=+lvlEl.value-1;levelChanged();};lvlUp.onclick=()=>{lvlEl.value=+lvlEl.value+1;levelChanged();};const scEl=document.getElementById("scene");scEl.innerHTML=`<option value="random">случайная</option>`+Object.entries(SCENES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("");scEl.onchange=()=>{if(!run)randomize();};
+const chips=document.getElementById("sceneChips");[["random","Случайная"],...Object.entries(SCENES).map(([k,v])=>[k,v.n])].forEach(([k,n])=>{const b=document.createElement("button");b.className="chip";b.textContent=n;b.dataset.k=k;b.onclick=()=>{scEl.value=k;scEl.onchange();chipState();};chips.appendChild(b);});
+function chipState(){[...chips.children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.k==scEl.value));}chipState();
 const durEl=document.getElementById("dur");
 const DUR={3:[1.25,1.25,0.5],6:[2.5,2.5,1],12:[5,5,2]};
 const fm=v=>{const t=Math.round(+v*60);return ((t>=60?Math.floor(t/60)+" мин ":"")+(t%60?t%60+" с":"")).trim();};
 function applyDur(){const d=DUR[durEl.value];p1.value=d[0];p2.value=d[1];p3.value=d[2];
   document.getElementById("durInfo").textContent=`выборочное ${fm(p1.value)} · переключение ${fm(p2.value)} · распределённое ${fm(p3.value)}`;}
 durEl.onchange=applyDur;applyDur();
+const seg=document.getElementById("durSeg");function segState(){[...seg.children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.v==durEl.value));}
+[...seg.children].forEach(b=>b.onclick=()=>{durEl.value=b.dataset.v;applyDur();segState();});segState();
 showLvl();
 randomize();
+vals();
 </script>
 </body></html>
