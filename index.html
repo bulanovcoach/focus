@@ -177,6 +177,11 @@ const DIRS=[["спереди",0],["справа спереди",45],["справ
 const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform=="MacIntel"&&navigator.maxTouchPoints>1);
 let outNode=null,player=null;
 function playerOn(){if(player){player.play().catch(()=>{});}setMedia(run&&!run.paused?"playing":"paused");}
+function curPos(){return run?((run.paused?run.pAt:performance.now())-run.t0)/1000:0;}
+function setPos(){try{if(run&&navigator.mediaSession&&navigator.mediaSession.setPositionState)navigator.mediaSession.setPositionState({duration:run.b[4],position:Math.min(run.b[4],Math.max(0,curPos())),playbackRate:1});}catch(e){}}
+function seekTo(t){if(!run)return;t=Math.max(0,Math.min(run.b[4]-1,t));const now=run.paused?run.pAt:performance.now();run.t0=now-t*1000;
+  let ph=0;while(ph<4&&t>=run.b[ph+1])ph++;if(ph!==run.ph){run.ph=-1;}else if(ph==1){run.segEnd=t+5;run.nextAt=t+2;}else{run.nextAt=t+2;}
+  if(run.paused)setPhase("Пауза",fmt(t)+" / "+fmt(run.b[4]));setPos();}
 function setMedia(st){try{if("mediaSession" in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:"Тренировка внимания",artist:SCENES&&curScene?SCENES[curScene].n:""});navigator.mediaSession.playbackState=st;}}catch(e){}}
 let ctx,master,noiseBuf,brownBuf;
 function initAudio(){
@@ -318,7 +323,7 @@ async function startSession(){initAudio();if(player)player.play().catch(()=>{});
   run={b,ph:-1,nextAt:0,target:null,ci:-1,t0:performance.now(),lastLvl:+lvlEl.value};delete start.dataset.busy;start.classList.remove("loading");sceneInfo();setBtn(true);setMedia("playing");
   tick=setInterval(()=>{if(!run||run.paused)return;const el=(performance.now()-run.t0)/1000;let ph=0;while(ph<4&&el>=b[ph+1])ph++;
     if(ph!=run.ph)enter(ph,el);else if(el>=run.nextAt)step(ph,el);
-    if(run&&run.ph<4)setPhase(PH[run.ph].replace(/^\d\.\s*/,""),fmt(el)+" / "+fmt(b[4]));},250);}
+    if(run&&run.ph<4){setPhase(PH[run.ph].replace(/^\d\.\s*/,""),fmt(el)+" / "+fmt(b[4]));if(Math.floor(el)!==run.lastPos){run.lastPos=Math.floor(el);setPos();}}},250);}
 function stopSession(){setMedia("none");setTimeout(()=>{if(player&&!run)player.pause();},400);const hard=!!(ctx&&ctx.state=="suspended");clearInterval(tick);document.body.classList.remove("paused");clearTimeout(lvlTimer);run=null;
   const vs=Object.values(live),b=bus,vb=vbus,src=voiceSrc;live={};bus=null;vbus=null;speaking=false;pending=null;speechSynthesis.cancel();
   const kill=()=>{vs.forEach(v=>v.stop(true));try{src&&src.stop()}catch(e){};try{b&&b.disconnect();vb&&vb.disconnect()}catch(e){}};
@@ -327,7 +332,8 @@ function setBtn(on){on?ico("pause","Пауза"):ico("play","Начать");star
 function pauseSession(){if(!run||run.paused)return;run.paused=true;run.pAt=performance.now();ramp(bus,0,0.2);ramp(vbus,0,0.2);const pr=run;setTimeout(()=>{if(pr.paused)ctx.suspend();},240);setMedia("paused");try{speechSynthesis.pause()}catch(e){}
   ico("play","Продолжить");start.classList.remove("on");document.body.classList.add("paused");const el=(run.pAt-run.t0)/1000;setPhase("Пауза",fmt(el)+" / "+fmt(run.b[4]));}
 function resumeSession(){if(!run||!run.paused)return;run.t0+=performance.now()-run.pAt;run.paused=false;if(player)player.play().catch(()=>{});setMedia("playing");ctx.resume().then(()=>{ramp(bus,1,0.25);ramp(vbus,1,0.25);});try{speechSynthesis.resume()}catch(e){}document.body.classList.remove("paused");setBtn(true);}
-try{if("mediaSession" in navigator){navigator.mediaSession.setActionHandler("play",()=>{if(run&&run.paused)resumeSession();});navigator.mediaSession.setActionHandler("pause",()=>{if(run&&!run.paused)pauseSession();});}}catch(e){}
+try{if("mediaSession" in navigator){navigator.mediaSession.setActionHandler("play",()=>{if(run&&run.paused)resumeSession();});navigator.mediaSession.setActionHandler("pause",()=>{if(run&&!run.paused)pauseSession();});
+  for(const [a,f] of [["seekto",d=>seekTo(d.seekTime)],["seekforward",d=>seekTo(curPos()+(d.seekOffset||15))],["seekbackward",d=>seekTo(curPos()-(d.seekOffset||15))]]){try{navigator.mediaSession.setActionHandler(a,f);}catch(e){}}}}catch(e){}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&run&&!run.paused&&ctx&&ctx.state!="running")ctx.resume().catch(()=>{});});
 start.onclick=()=>{if(run&&!run.paused)pauseSession();else if(run)resumeSession();else if(!start.dataset.busy)startSession();};
 restartBtn.onclick=()=>{stopSession();startSession();};exitBtn.onclick=()=>{stopSession();};stopBtn.onclick=stopSession;rand.onclick=randomize;mvol.oninput=()=>{if(master)master.gain.value=+mvol.value;vals();};
