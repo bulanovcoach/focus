@@ -37,6 +37,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 #start.loading::after{opacity:1;animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#start.loading::after{animation-duration:3s}}
+.pausebox{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:6px}
+.sec{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:10px 22px;font-weight:600;min-height:44px}
+.link{border:0;background:none;color:var(--mut);font-size:14px;padding:6px 10px}
 #sceneNow{font-size:14px;color:var(--mut);text-align:center;min-height:20px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500;min-height:32px;white-space:nowrap}
@@ -92,11 +95,15 @@ input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px}
   <button id="start">▶ Начать</button>
   <button id="stop" hidden>■ Стоп</button>
   <div id="sceneNow"></div>
+  <div class="pausebox" id="pauseBox" hidden>
+    <button class="sec" id="restartBtn">↺ Начать заново</button>
+    <button class="link" id="exitBtn">Выйти</button>
+  </div>
 </section>
 
 <section class="stage" aria-live="polite">
   <div id="phase">Готово к запуску</div>
-  <div id="status"><div id="cmd"></div></div>
+  <div id="status" hidden><div id="cmd"></div></div>
   <div class="lvl">
     <button class="pm" data-d="-1" aria-label="Легче">−</button>
     <div style="flex:1"><div class="lvlname lvlTxt"></div><div class="dots"></div></div>
@@ -282,12 +289,16 @@ async function startSession(){try{navigator.wakeLock&&navigator.wakeLock.request
   active.forEach((k,i)=>live[k]=makeVoice(k,master,bl[i]));
   const P=[+p1.value*60,+p2.value*60,+p3.value*60],b=[0,16,16+P[0],16+P[0]+P[1],16+P[0]+P[1]+P[2]];
   run={b,ph:-1,nextAt:0,target:null,ci:-1,t0:performance.now()};delete start.dataset.busy;start.classList.remove("loading");sceneInfo();setBtn(true);
-  tick=setInterval(()=>{if(!run)return;const el=(performance.now()-run.t0)/1000;let ph=0;while(ph<4&&el>=b[ph+1])ph++;
+  tick=setInterval(()=>{if(!run||run.paused)return;const el=(performance.now()-run.t0)/1000;let ph=0;while(ph<4&&el>=b[ph+1])ph++;
     if(ph!=run.ph)enter(ph,el);else if(el>=run.nextAt)step(ph,el);
     if(run&&run.ph<4)document.getElementById("phase").textContent=PH[run.ph]+" · "+fmt(el)+" / "+fmt(b[4]);},250);}
-function stopSession(){clearInterval(tick);clearTimeout(lvlTimer);run=null;Object.values(live).forEach(v=>v.stop());live={};speaking=false;pending=null;speechSynthesis.cancel();try{voiceSrc&&voiceSrc.stop()}catch(e){};hl(null);setBtn(false);document.getElementById("phase").textContent="Остановлено";}
+function stopSession(){clearInterval(tick);pauseBox.hidden=true;if(ctx&&ctx.state=="suspended")ctx.resume();clearTimeout(lvlTimer);run=null;Object.values(live).forEach(v=>v.stop());live={};speaking=false;pending=null;speechSynthesis.cancel();try{voiceSrc&&voiceSrc.stop()}catch(e){};hl(null);setBtn(false);document.getElementById("phase").textContent="Остановлено";}
 function setBtn(on){start.textContent=on?"■ Стоп":"▶ Начать";start.classList.toggle("on",on);start.disabled=false;document.body.classList.toggle("running",on);if(!on)document.getElementById("cmd").textContent="";}
-start.onclick=()=>{if(run)stopSession();else if(!start.dataset.busy)startSession();};stopBtn.onclick=stopSession;rand.onclick=randomize;mvol.oninput=()=>{if(master)master.gain.value=+mvol.value;vals();};
+function pauseSession(){if(!run||run.paused)return;run.paused=true;run.pAt=performance.now();ctx.suspend();try{speechSynthesis.pause()}catch(e){}
+  start.textContent="▶ Продолжить";start.classList.remove("on");pauseBox.hidden=false;const el=(run.pAt-run.t0)/1000;document.getElementById("phase").textContent="Пауза · "+fmt(el)+" / "+fmt(run.b[4]);}
+function resumeSession(){if(!run||!run.paused)return;run.t0+=performance.now()-run.pAt;run.paused=false;ctx.resume();try{speechSynthesis.resume()}catch(e){}pauseBox.hidden=true;setBtn(true);}
+start.onclick=()=>{if(run&&!run.paused)pauseSession();else if(run)resumeSession();else if(!start.dataset.busy)startSession();};
+restartBtn.onclick=()=>{stopSession();ctx.resume();startSession();};exitBtn.onclick=()=>{stopSession();ctx.resume();};stopBtn.onclick=stopSession;rand.onclick=randomize;mvol.oninput=()=>{if(master)master.gain.value=+mvol.value;vals();};
 function vals(){mvolV.textContent=Math.round(mvol.value*100)+"%";vvolV.textContent=Math.round(vvol.value*100)+"%";vrateV.textContent="×"+(+vrate.value).toFixed(2);rateF.hidden=document.getElementById("voice").value=="rec";}
 vvol.oninput=vals;vrate.oninput=vals;document.getElementById("voice").addEventListener("change",vals);showAll.onchange=render;
 document.querySelectorAll(".dots").forEach(d=>{for(let i=1;i<=5;i++){const b=document.createElement("button");b.setAttribute("aria-label","Уровень "+i);b.onclick=()=>{lvlEl.value=i;levelChanged();};d.appendChild(b);}});
