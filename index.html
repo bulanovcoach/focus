@@ -45,7 +45,7 @@ body.running .pausebox{display:flex}
 body.running.paused #restartBtn{visibility:visible}
 .sec{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:10px 22px;font-weight:600;min-height:44px}
 .link{border:0;background:none;color:var(--mut);font-size:14px;padding:6px 10px}
-#sceneNow{font-size:14px;color:var(--mut);text-align:center;min-height:20px}
+#sceneNow{font-size:14px;line-height:20px;height:20px;color:var(--mut);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .chips{position:relative;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 50%;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));scrollbar-width:none;-webkit-overflow-scrolling:touch;
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
 .chips::-webkit-scrollbar{display:none}
@@ -60,7 +60,7 @@ body.running.paused #restartBtn{visibility:visible}
 .dots button{flex:1;height:10px;border-radius:5px;border:0;background:var(--line);padding:0}
 .dots button.f{background:var(--acc)}
 .lvlname{font-weight:700}
-#lvlInfo{font-size:14px;color:var(--mut);margin-top:6px}
+#lvlInfo{font-size:14px;line-height:20px;height:40px;overflow:hidden;color:var(--mut);margin-top:6px}
 #lvl{display:none}
 .again{align-self:center;border:0;background:none;color:var(--acc);font-weight:600;font-size:14px;padding:6px 10px}
 /* сеанс */
