@@ -101,7 +101,7 @@ input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px}
   <div id="sceneNow"></div>
   <div class="pausebox" id="pauseBox">
     <button class="sec" id="restartBtn">↺ Начать заново</button>
-    <button class="link" id="exitBtn">Выйти</button>
+    <button class="link" id="exitBtn">Завершить сеанс</button>
   </div>
 </section>
 
@@ -227,8 +227,8 @@ function makeVoice(k,dest,buf){const s=state[k],g=ctx.createGain();g.gain.value=
     e.gain.setValueCurveAtTime(fout,end-XF,XF);sr.start(at,off);sr.stop(end+0.05);srcs.add(sr);sr.onended=()=>{srcs.delete(sr);e.disconnect();};
     const nx=end-XF;timer=setTimeout(()=>{if(alive)seg(nx,0,false);},Math.max(0,(nx-ctx.currentTime-1)*1000));}
   seg(ctx.currentTime+0.02,Math.random()*Math.max(0,D-3*XF),true);
-  const stop=()=>{alive=false;clearTimeout(timer);srcs.forEach(x=>{try{x.stop(ctx.currentTime+0.5)}catch(e){}});};
-  return{g,pan,stop(){alive=false;stop();g.gain.setTargetAtTime(0,ctx.currentTime,0.1);setTimeout(()=>g.disconnect(),600);}};}
+  const stop=h=>{alive=false;clearTimeout(timer);srcs.forEach(x=>{try{x.stop(h?0:ctx.currentTime+0.5)}catch(e){}});};
+  return{g,pan,stop(h){alive=false;stop(h);if(h){try{g.disconnect()}catch(e){}return;}g.gain.setTargetAtTime(0,ctx.currentTime,0.1);setTimeout(()=>g.disconnect(),600);}};}
 let previewV;
 async function preview(k){initAudio();ctx.resume();const buf=await loadBuf(k);if(previewV)previewV.stop();previewV=makeVoice(k,master,buf);const v=previewV;setTimeout(()=>{v.stop();if(previewV===v)previewV=null;},6000);}
 // speech
@@ -297,13 +297,13 @@ async function startSession(){try{navigator.wakeLock&&navigator.wakeLock.request
   tick=setInterval(()=>{if(!run||run.paused)return;const el=(performance.now()-run.t0)/1000;let ph=0;while(ph<4&&el>=b[ph+1])ph++;
     if(ph!=run.ph)enter(ph,el);else if(el>=run.nextAt)step(ph,el);
     if(run&&run.ph<4)document.getElementById("phase").textContent=PH[run.ph]+" · "+fmt(el)+" / "+fmt(b[4]);},250);}
-function stopSession(){clearInterval(tick);document.body.classList.remove("paused");if(ctx&&ctx.state=="suspended")ctx.resume();clearTimeout(lvlTimer);run=null;Object.values(live).forEach(v=>v.stop());live={};speaking=false;pending=null;speechSynthesis.cancel();try{voiceSrc&&voiceSrc.stop()}catch(e){};hl(null);setBtn(false);document.getElementById("phase").textContent="Остановлено";}
+function stopSession(){const hard=!!(ctx&&ctx.state=="suspended");clearInterval(tick);document.body.classList.remove("paused");clearTimeout(lvlTimer);run=null;Object.values(live).forEach(v=>v.stop(hard));live={};speaking=false;pending=null;speechSynthesis.cancel();try{voiceSrc&&voiceSrc.stop()}catch(e){};hl(null);setBtn(false);document.getElementById("phase").textContent="Остановлено";}
 function setBtn(on){start.textContent=on?"■ Стоп":"▶ Начать";start.classList.toggle("on",on);start.disabled=false;document.body.classList.toggle("running",on);if(!on)document.getElementById("cmd").textContent="";}
 function pauseSession(){if(!run||run.paused)return;run.paused=true;run.pAt=performance.now();ctx.suspend();try{speechSynthesis.pause()}catch(e){}
   start.textContent="▶ Продолжить";start.classList.remove("on");document.body.classList.add("paused");const el=(run.pAt-run.t0)/1000;document.getElementById("phase").textContent="Пауза · "+fmt(el)+" / "+fmt(run.b[4]);}
 function resumeSession(){if(!run||!run.paused)return;run.t0+=performance.now()-run.pAt;run.paused=false;ctx.resume();try{speechSynthesis.resume()}catch(e){}document.body.classList.remove("paused");setBtn(true);}
 start.onclick=()=>{if(run&&!run.paused)pauseSession();else if(run)resumeSession();else if(!start.dataset.busy)startSession();};
-restartBtn.onclick=()=>{stopSession();ctx.resume();startSession();};exitBtn.onclick=()=>{stopSession();ctx.resume();};stopBtn.onclick=stopSession;rand.onclick=randomize;mvol.oninput=()=>{if(master)master.gain.value=+mvol.value;vals();};
+restartBtn.onclick=()=>{stopSession();startSession();};exitBtn.onclick=()=>{stopSession();};stopBtn.onclick=stopSession;rand.onclick=randomize;mvol.oninput=()=>{if(master)master.gain.value=+mvol.value;vals();};
 function vals(){mvolV.textContent=Math.round(mvol.value*100)+"%";vvolV.textContent=Math.round(vvol.value*100)+"%";vrateV.textContent="×"+(+vrate.value).toFixed(2);rateF.hidden=document.getElementById("voice").value=="rec";}
 vvol.oninput=vals;vrate.oninput=vals;document.getElementById("voice").addEventListener("change",vals);showAll.onchange=render;
 document.querySelectorAll(".dots").forEach(d=>{for(let i=1;i<=5;i++){const b=document.createElement("button");b.setAttribute("aria-label","Уровень "+i);b.onclick=()=>{lvlEl.value=i;levelChanged();};d.appendChild(b);}});
