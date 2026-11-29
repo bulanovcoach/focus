@@ -99,19 +99,25 @@ input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px}
   <button id="start">▶ Начать</button>
   <button id="stop" hidden>■ Стоп</button>
   <div id="sceneNow"></div>
-  <div class="pausebox" id="pauseBox">
-    <button class="sec" id="restartBtn">↺ Начать заново</button>
-    <button class="link" id="exitBtn">Завершить сеанс</button>
+</section>
+
+<section class="diff">
+  <div class="lbl">Сложность</div>
+  <div class="lvl">
+    <button class="pm" id="lvlDown" aria-label="Легче">−</button>
+    <div style="flex:1"><div class="lvlname" id="lvlTxt"></div><div class="dots"></div></div>
+    <button class="pm" id="lvlUp" aria-label="Сложнее">+</button>
   </div>
+  <div id="lvlInfo"></div>
+  <input type="range" id="lvl" min="1" max="5" step="1" value="3">
 </section>
 
 <section class="stage" aria-live="polite">
   <div id="phase">Готово к запуску</div>
   <div id="status" hidden><div id="cmd"></div></div>
-  <div class="lvl">
-    <button class="pm" data-d="-1" aria-label="Легче">−</button>
-    <div style="flex:1"><div class="lvlname lvlTxt"></div><div class="dots"></div></div>
-    <button class="pm" data-d="1" aria-label="Сложнее">+</button>
+  <div class="pausebox" id="pauseBox">
+    <button class="sec" id="restartBtn">↺ Начать заново</button>
+    <button class="link" id="exitBtn">Завершить сеанс</button>
   </div>
 </section>
 
@@ -127,17 +133,6 @@ input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px}
   <div class="seg" id="durSeg"><button data-v="3">3 мин</button><button data-v="6">6 мин</button><button data-v="12">12 мин</button></div>
   <select id="dur" hidden><option value="3">3</option><option value="6">6</option><option value="12" selected>12</option></select>
   <span id="durInfo" hidden></span>
-</section>
-
-<section class="setup">
-  <div class="lbl">Сложность</div>
-  <div class="lvl">
-    <button class="pm" id="lvlDown" aria-label="Легче">−</button>
-    <div style="flex:1"><div class="lvlname" id="lvlTxt"></div><div class="dots"></div></div>
-    <button class="pm" id="lvlUp" aria-label="Сложнее">+</button>
-  </div>
-  <div id="lvlInfo"></div>
-  <input type="range" id="lvl" min="1" max="5" step="1" value="3">
 </section>
 
 <details class="setup">
@@ -307,7 +302,7 @@ restartBtn.onclick=()=>{stopSession();startSession();};exitBtn.onclick=()=>{stop
 function vals(){mvolV.textContent=Math.round(mvol.value*100)+"%";vvolV.textContent=Math.round(vvol.value*100)+"%";vrateV.textContent="×"+(+vrate.value).toFixed(2);rateF.hidden=document.getElementById("voice").value=="rec";}
 vvol.oninput=vals;vrate.oninput=vals;document.getElementById("voice").addEventListener("change",vals);showAll.onchange=render;
 document.querySelectorAll(".dots").forEach(d=>{for(let i=1;i<=5;i++){const b=document.createElement("button");b.setAttribute("aria-label","Уровень "+i);b.onclick=()=>{lvlEl.value=i;levelChanged();};d.appendChild(b);}});
-document.querySelectorAll(".stage .pm").forEach(b=>b.onclick=()=>{lvlEl.value=+lvlEl.value+ +b.dataset.d;levelChanged();});
+
 lvlEl.oninput=levelChanged;lvlDown.onclick=()=>{lvlEl.value=+lvlEl.value-1;levelChanged();};lvlUp.onclick=()=>{lvlEl.value=+lvlEl.value+1;levelChanged();};const scEl=document.getElementById("scene");scEl.innerHTML=`<option value="random">случайная</option>`+Object.entries(SCENES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("");scEl.onchange=()=>{if(!run)randomize();};
 const chips=document.getElementById("sceneChips");Object.entries(SCENES).map(([k,v])=>[k,v.n]).forEach(([k,n])=>{const b=document.createElement("button");b.className="chip";b.textContent=n;b.dataset.k=k;b.onclick=()=>{manual=false;scEl.value=k;scEl.onchange();chipState();};chips.appendChild(b);});
 {const ks=Object.keys(SCENES).filter(k=>k!="all");scEl.value=ks[Math.floor(Math.random()*ks.length)];}
