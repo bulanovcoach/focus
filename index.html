@@ -66,7 +66,10 @@ body.running.paused #restartBtn{visibility:visible}
 body.running .stage{display:flex;animation:fadein .5s ease}
 @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 body.running .setup,body.running .foot{display:none}
-#phase{font-size:14px;font-weight:600;color:var(--mut);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#phase{display:flex;flex-direction:column;align-items:center;gap:2px;height:44px;color:var(--mut)}
+#phase .pn{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#phase .pt{font-size:13px;font-variant-numeric:tabular-nums;opacity:.85}
+#start.loading svg{opacity:.45}
 #status{width:100%;max-width:360px;height:96px;display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
 #cmd{font-size:15px;line-height:1.45;font-weight:500;color:var(--mut);text-wrap:balance}
 .stage .lvl{width:100%;max-width:340px}
@@ -98,7 +101,7 @@ input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px}
 <body><main>
 
 <section class="hero">
-  <button id="start">▶ Начать</button>
+  <button id="start" aria-label="Начать"><svg viewBox="0 0 24 24" width="56" height="56" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg></button>
   <button id="stop" hidden>■ Стоп</button>
   <div id="sceneNow"></div>
 </section>
@@ -115,7 +118,7 @@ input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px}
 </section>
 
 <section class="stage" aria-live="polite">
-  <div id="phase">Готово к запуску</div>
+  <div id="phase"><div class="pn"></div><div class="pt"></div></div>
   <div id="status" hidden><div id="cmd"></div></div>
   <div class="pausebox" id="pauseBox">
     <button class="sec" id="restartBtn">↺ Начать заново</button>
@@ -162,6 +165,9 @@ input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px}
 </main>
 <script>
 const stopBtn=document.getElementById("stop");
+function setPhase(n,t){const p=document.getElementById("phase");p.querySelector(".pn").textContent=n;p.querySelector(".pt").textContent=t||"";}
+const ICO={play:'<svg viewBox="0 0 24 24" width="56" height="56" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg>',pause:'<svg viewBox="0 0 24 24" width="52" height="52" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.4" fill="currentColor"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.4" fill="currentColor"/></svg>'};
+function ico(k,label){start.innerHTML=ICO[k];start.setAttribute("aria-label",label);}
 ["gesturestart","gesturechange","gestureend"].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault(),{passive:false}));
 document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
 let lastTouch=0;document.addEventListener("touchend",e=>{const n=Date.now();if(n-lastTouch<350&&!e.target.closest("input,select,button,summary,label"))e.preventDefault();lastTouch=n;},{passive:false});
@@ -294,21 +300,21 @@ function levelChanged(){showLvl();if(!run||run.ph>=4)return;clearTimeout(lvlTime
 function hl(k){document.querySelectorAll(".snd.target").forEach(e=>e.classList.remove("target"));if(k)document.getElementById("r_"+k).classList.add("target");}
 function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
 async function startSession(){try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>window._wl=l).catch(()=>{});}catch(e){}initAudio();ctx.resume();if(!manual)randomize();sceneInfo(true);
-  const active=KEYS.filter(k=>state[k].on);if(active.length<2){document.getElementById("phase").textContent="Выберите хотя бы 2 звука";return;}
-  if(window.scrollY>0)window.scrollTo({top:0,behavior:"smooth"});start.dataset.busy=1;start.classList.add("loading");document.body.classList.add("running");document.getElementById("phase").textContent="Загрузка…";start.textContent="Загрузка…";document.getElementById("sceneNow").textContent="Загружаю звуки…";let bl;try{bl=await Promise.all(active.map(loadBuf));if(useRec()){await Promise.all(["intro",...active.flatMap(k=>["only_"+k,"name_"+k])].map(id=>loadClip(id).catch(()=>{})));Object.keys(VTEXTS).forEach(id=>loadClip(id).catch(()=>{}));}}catch(e){start.classList.remove("loading");start.textContent="▶ Начать";document.body.classList.remove("running");document.getElementById("sceneNow").textContent="Не удалось загрузить звуки";delete start.dataset.busy;return;}
+  const active=KEYS.filter(k=>state[k].on);if(active.length<2){setPhase("Выберите хотя бы 2 звука");return;}
+  if(window.scrollY>0)window.scrollTo({top:0,behavior:"smooth"});start.dataset.busy=1;start.classList.add("loading");document.body.classList.add("running");setPhase("Загрузка…");ico("play","Загрузка");document.getElementById("sceneNow").textContent="Загружаю звуки…";let bl;try{bl=await Promise.all(active.map(loadBuf));if(useRec()){await Promise.all(["intro",...active.flatMap(k=>["only_"+k,"name_"+k])].map(id=>loadClip(id).catch(()=>{})));Object.keys(VTEXTS).forEach(id=>loadClip(id).catch(()=>{}));}}catch(e){start.classList.remove("loading");ico("play","Начать");document.body.classList.remove("running");document.getElementById("sceneNow").textContent="Не удалось загрузить звуки";delete start.dataset.busy;return;}
   newBuses();active.forEach((k,i)=>live[k]=makeVoice(k,bus,bl[i]));
   const P=[+p1.value*60,+p2.value*60,+p3.value*60],b=[0,16,16+P[0],16+P[0]+P[1],16+P[0]+P[1]+P[2]];
   run={b,ph:-1,nextAt:0,target:null,ci:-1,t0:performance.now(),lastLvl:+lvlEl.value};delete start.dataset.busy;start.classList.remove("loading");sceneInfo();setBtn(true);
   tick=setInterval(()=>{if(!run||run.paused)return;const el=(performance.now()-run.t0)/1000;let ph=0;while(ph<4&&el>=b[ph+1])ph++;
     if(ph!=run.ph)enter(ph,el);else if(el>=run.nextAt)step(ph,el);
-    if(run&&run.ph<4)document.getElementById("phase").textContent=PH[run.ph]+" · "+fmt(el)+" / "+fmt(b[4]);},250);}
+    if(run&&run.ph<4)setPhase(PH[run.ph].replace(/^\d\.\s*/,""),fmt(el)+" / "+fmt(b[4]));},250);}
 function stopSession(){const hard=!!(ctx&&ctx.state=="suspended");clearInterval(tick);document.body.classList.remove("paused");clearTimeout(lvlTimer);run=null;
   const vs=Object.values(live),b=bus,vb=vbus,src=voiceSrc;live={};bus=null;vbus=null;speaking=false;pending=null;speechSynthesis.cancel();
   const kill=()=>{vs.forEach(v=>v.stop(true));try{src&&src.stop()}catch(e){};try{b&&b.disconnect();vb&&vb.disconnect()}catch(e){}};
-  if(hard||!ctx)kill();else{ramp(b,0,0.25);ramp(vb,0,0.25);setTimeout(kill,320);}hl(null);setBtn(false);document.getElementById("phase").textContent="Остановлено";}
-function setBtn(on){start.textContent=on?"■ Стоп":"▶ Начать";start.classList.toggle("on",on);start.disabled=false;document.body.classList.toggle("running",on);if(!on)document.getElementById("cmd").textContent="";}
+  if(hard||!ctx)kill();else{ramp(b,0,0.25);ramp(vb,0,0.25);setTimeout(kill,320);}hl(null);setBtn(false);setPhase("");}
+function setBtn(on){on?ico("pause","Пауза"):ico("play","Начать");start.classList.toggle("on",on);start.disabled=false;document.body.classList.toggle("running",on);if(!on)document.getElementById("cmd").textContent="";}
 function pauseSession(){if(!run||run.paused)return;run.paused=true;run.pAt=performance.now();ramp(bus,0,0.2);ramp(vbus,0,0.2);const pr=run;setTimeout(()=>{if(pr.paused)ctx.suspend();},240);try{speechSynthesis.pause()}catch(e){}
-  start.textContent="▶ Продолжить";start.classList.remove("on");document.body.classList.add("paused");const el=(run.pAt-run.t0)/1000;document.getElementById("phase").textContent="Пауза · "+fmt(el)+" / "+fmt(run.b[4]);}
+  ico("play","Продолжить");start.classList.remove("on");document.body.classList.add("paused");const el=(run.pAt-run.t0)/1000;setPhase("Пауза",fmt(el)+" / "+fmt(run.b[4]));}
 function resumeSession(){if(!run||!run.paused)return;run.t0+=performance.now()-run.pAt;run.paused=false;ctx.resume().then(()=>{ramp(bus,1,0.25);ramp(vbus,1,0.25);});try{speechSynthesis.resume()}catch(e){}document.body.classList.remove("paused");setBtn(true);}
 start.onclick=()=>{if(run&&!run.paused)pauseSession();else if(run)resumeSession();else if(!start.dataset.busy)startSession();};
 restartBtn.onclick=()=>{stopSession();startSession();};exitBtn.onclick=()=>{stopSession();};stopBtn.onclick=stopSession;rand.onclick=randomize;mvol.oninput=()=>{if(master)master.gain.value=+mvol.value;vals();};
