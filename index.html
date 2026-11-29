@@ -30,7 +30,7 @@ h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em;text-align:cent
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .hero{display:flex;flex-direction:column;align-items:center;gap:10px}
-#start{position:relative;width:168px;height:168px;border-radius:50%;border:0;background:var(--acc);color:var(--acc-fg);font-size:20px;font-weight:700;box-shadow:0 0 0 10px var(--acc-soft);transition:transform .15s,background .2s}
+#start{position:relative;width:168px;height:168px;border-radius:50%;border:0;background:var(--acc);color:var(--acc-fg);font-size:20px;font-weight:700;box-shadow:0 0 0 10px var(--acc-soft);transition:transform .15s,background .6s ease,box-shadow .6s ease}
 #start:active{transform:scale(.97)}
 #start.on{background:var(--stop);box-shadow:0 0 0 10px color-mix(in srgb,var(--stop) 18%,transparent)}
 #start::after{content:"";position:absolute;inset:-13px;border-radius:50%;border:4px solid transparent;border-top-color:var(--acc);border-right-color:var(--acc);opacity:0;transition:opacity .2s}
@@ -60,7 +60,8 @@ body.running.paused .pausebox{visibility:visible}
 .again{align-self:center;border:0;background:none;color:var(--acc);font-weight:600;font-size:14px;padding:6px 10px}
 /* сеанс */
 .stage{display:none;flex-direction:column;align-items:center;gap:10px;text-align:center}
-body.running .stage{display:flex}
+body.running .stage{display:flex;animation:fadein .5s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 body.running .setup,body.running .foot{display:none}
 #phase{font-size:14px;font-weight:600;color:var(--mut);letter-spacing:.02em;font-variant-numeric:tabular-nums}
 #status{width:100%;max-width:360px;height:96px;display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
@@ -287,7 +288,7 @@ function hl(k){document.querySelectorAll(".snd.target").forEach(e=>e.classList.r
 function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
 async function startSession(){try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>window._wl=l).catch(()=>{});}catch(e){}initAudio();ctx.resume();if(autoRand.checked)randomize();
   const active=KEYS.filter(k=>state[k].on);if(active.length<2){document.getElementById("phase").textContent="Выберите хотя бы 2 звука";return;}
-  start.dataset.busy=1;start.classList.add("loading");start.textContent="Загрузка…";document.getElementById("sceneNow").textContent="Загружаю звуки…";let bl;try{bl=await Promise.all(active.map(loadBuf));}catch(e){start.classList.remove("loading");start.textContent="▶ Начать";document.getElementById("sceneNow").textContent="Не удалось загрузить звуки";delete start.dataset.busy;return;}
+  start.dataset.busy=1;start.classList.add("loading");document.body.classList.add("running");document.getElementById("phase").textContent="Загрузка…";start.textContent="Загрузка…";document.getElementById("sceneNow").textContent="Загружаю звуки…";let bl;try{bl=await Promise.all(active.map(loadBuf));}catch(e){start.classList.remove("loading");start.textContent="▶ Начать";document.body.classList.remove("running");document.getElementById("sceneNow").textContent="Не удалось загрузить звуки";delete start.dataset.busy;return;}
   active.forEach((k,i)=>live[k]=makeVoice(k,master,bl[i]));
   const P=[+p1.value*60,+p2.value*60,+p3.value*60],b=[0,16,16+P[0],16+P[0]+P[1],16+P[0]+P[1]+P[2]];
   run={b,ph:-1,nextAt:0,target:null,ci:-1,t0:performance.now()};delete start.dataset.busy;start.classList.remove("loading");sceneInfo();setBtn(true);
