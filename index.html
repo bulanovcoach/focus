@@ -37,7 +37,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 #start.loading::after{opacity:1;animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#start.loading::after{animation-duration:3s}}
-.pausebox{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:6px}
+.pausebox{display:none;flex-direction:column;align-items:center;gap:6px;margin-top:6px}
+body.running .pausebox{display:flex;visibility:hidden}
+body.running.paused .pausebox{visibility:visible}
 .sec{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:10px 22px;font-weight:600;min-height:44px}
 .link{border:0;background:none;color:var(--mut);font-size:14px;padding:6px 10px}
 #sceneNow{font-size:14px;color:var(--mut);text-align:center;min-height:20px}
@@ -95,7 +97,7 @@ input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px}
   <button id="start">▶ Начать</button>
   <button id="stop" hidden>■ Стоп</button>
   <div id="sceneNow"></div>
-  <div class="pausebox" id="pauseBox" hidden>
+  <div class="pausebox" id="pauseBox">
     <button class="sec" id="restartBtn">↺ Начать заново</button>
     <button class="link" id="exitBtn">Выйти</button>
   </div>
@@ -292,11 +294,11 @@ async function startSession(){try{navigator.wakeLock&&navigator.wakeLock.request
   tick=setInterval(()=>{if(!run||run.paused)return;const el=(performance.now()-run.t0)/1000;let ph=0;while(ph<4&&el>=b[ph+1])ph++;
     if(ph!=run.ph)enter(ph,el);else if(el>=run.nextAt)step(ph,el);
     if(run&&run.ph<4)document.getElementById("phase").textContent=PH[run.ph]+" · "+fmt(el)+" / "+fmt(b[4]);},250);}
-function stopSession(){clearInterval(tick);pauseBox.hidden=true;if(ctx&&ctx.state=="suspended")ctx.resume();clearTimeout(lvlTimer);run=null;Object.values(live).forEach(v=>v.stop());live={};speaking=false;pending=null;speechSynthesis.cancel();try{voiceSrc&&voiceSrc.stop()}catch(e){};hl(null);setBtn(false);document.getElementById("phase").textContent="Остановлено";}
+function stopSession(){clearInterval(tick);document.body.classList.remove("paused");if(ctx&&ctx.state=="suspended")ctx.resume();clearTimeout(lvlTimer);run=null;Object.values(live).forEach(v=>v.stop());live={};speaking=false;pending=null;speechSynthesis.cancel();try{voiceSrc&&voiceSrc.stop()}catch(e){};hl(null);setBtn(false);document.getElementById("phase").textContent="Остановлено";}
 function setBtn(on){start.textContent=on?"■ Стоп":"▶ Начать";start.classList.toggle("on",on);start.disabled=false;document.body.classList.toggle("running",on);if(!on)document.getElementById("cmd").textContent="";}
 function pauseSession(){if(!run||run.paused)return;run.paused=true;run.pAt=performance.now();ctx.suspend();try{speechSynthesis.pause()}catch(e){}
-  start.textContent="▶ Продолжить";start.classList.remove("on");pauseBox.hidden=false;const el=(run.pAt-run.t0)/1000;document.getElementById("phase").textContent="Пауза · "+fmt(el)+" / "+fmt(run.b[4]);}
-function resumeSession(){if(!run||!run.paused)return;run.t0+=performance.now()-run.pAt;run.paused=false;ctx.resume();try{speechSynthesis.resume()}catch(e){}pauseBox.hidden=true;setBtn(true);}
+  start.textContent="▶ Продолжить";start.classList.remove("on");document.body.classList.add("paused");const el=(run.pAt-run.t0)/1000;document.getElementById("phase").textContent="Пауза · "+fmt(el)+" / "+fmt(run.b[4]);}
+function resumeSession(){if(!run||!run.paused)return;run.t0+=performance.now()-run.pAt;run.paused=false;ctx.resume();try{speechSynthesis.resume()}catch(e){}document.body.classList.remove("paused");setBtn(true);}
 start.onclick=()=>{if(run&&!run.paused)pauseSession();else if(run)resumeSession();else if(!start.dataset.busy)startSession();};
 restartBtn.onclick=()=>{stopSession();ctx.resume();startSession();};exitBtn.onclick=()=>{stopSession();ctx.resume();};stopBtn.onclick=stopSession;rand.onclick=randomize;mvol.oninput=()=>{if(master)master.gain.value=+mvol.value;vals();};
 function vals(){mvolV.textContent=Math.round(mvol.value*100)+"%";vvolV.textContent=Math.round(vvol.value*100)+"%";vrateV.textContent="×"+(+vrate.value).toFixed(2);rateF.hidden=document.getElementById("voice").value=="rec";}
