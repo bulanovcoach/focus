@@ -164,7 +164,7 @@ input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px}
 const stopBtn=document.getElementById("stop");
 ["gesturestart","gesturechange","gestureend"].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault(),{passive:false}));
 document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
-let lastTouch=0;document.addEventListener("touchend",e=>{const n=Date.now();if(n-lastTouch<350&&!e.target.closest("input,select"))e.preventDefault();lastTouch=n;},{passive:false});
+let lastTouch=0;document.addEventListener("touchend",e=>{const n=Date.now();if(n-lastTouch<350&&!e.target.closest("input,select,button,summary,label"))e.preventDefault();lastTouch=n;},{passive:false});
 const DIRS=[["спереди",0],["справа спереди",45],["справа",90],["справа сзади",135],["сзади",180],["слева сзади",225],["слева",270],["слева спереди",315]];
 let ctx,master,noiseBuf,brownBuf;
 function initAudio(){
