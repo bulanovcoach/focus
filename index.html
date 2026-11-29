@@ -119,7 +119,7 @@ input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px}
   <div class="chips" id="sceneChips"></div>
   <select id="scene" hidden></select>
 </section>
-<button class="again setup" id="rand">Перемешать звуки</button>
+<button class="again setup" id="rand" hidden>Перемешать звуки</button>
 
 <section class="setup">
   <div class="lbl">Длительность</div>
@@ -204,16 +204,17 @@ const lvlEl=document.getElementById("lvl");
 const L=()=>LEVELS[+lvlEl.value];
 function showLvl(){const l=L(),v=+lvlEl.value;document.querySelectorAll("#lvlTxt,.lvlTxt").forEach(e=>e.textContent=l.n[0].toUpperCase()+l.n.slice(1));document.getElementById("lvlInfo").textContent=l.hint;
   document.querySelectorAll(".dots").forEach(d=>[...d.children].forEach((b,i)=>b.classList.toggle("f",i<v)));}
+let manual=false;
 const state={};KEYS.forEach((k,i)=>state[k]={on:false,dir:DIRS[i%8][1],vol:0.8});
 function randomize(){const sv=document.getElementById("scene").value;curScene=sv=="random"?(a=>a[Math.floor(Math.random()*a.length)])(Object.keys(SCENES).filter(x=>x!="all")):sv;
   
   const c=L().cnt,n=Math.min(sceneKeys().length,c[0]+Math.floor(Math.random()*(c[1]-c[0]+1))),pick=[...sceneKeys()].sort(()=>Math.random()-.5).slice(0,n);const dirs=[...DIRS].sort(()=>Math.random()-.5);
   KEYS.forEach(k=>state[k].on=false);pick.forEach((k,i)=>{state[k]={on:true,dir:dirs[i%8][1],vol:+rnd(0.6,1).toFixed(2)};});render();sceneInfo();}
-function sceneInfo(){const n=KEYS.filter(k=>state[k].on).length;document.getElementById("sceneNow").textContent=`${SCENES[curScene].n} · ${n} ${n<5?"звука":"звуков"}`;}
+function sceneInfo(force){if(!force&&!run&&!manual&&document.getElementById("scene").value=="random"){document.getElementById("sceneNow").textContent="Обстановка выпадет при старте";return;}const n=KEYS.filter(k=>state[k].on).length;document.getElementById("sceneNow").textContent=`${SCENES[curScene].n} · ${n} ${n<5?"звука":"звуков"}`;}
 const dirName=a=>DIRS.find(d=>d[1]==a)[0];
 function render(){const L=document.getElementById("list");L.innerHTML="";const all=document.getElementById("showAll").checked;KEYS.filter(k=>all||state[k].on||sceneKeys().includes(k)).forEach(k=>{const s=state[k],r=document.createElement("div");r.className="snd"+(s.on?" on":"");r.id="r_"+k;
   r.innerHTML=`<input type=checkbox ${s.on?"checked":""}><span>${SOUNDS[k].name}</span><select>${DIRS.map(d=>`<option value=${d[1]} ${d[1]==s.dir?"selected":""}>${d[0]}</option>`).join("")}</select><input class=vol type=range min=0 max=1 step=0.05 value=${s.vol}><button class=tst title="Прослушать">♪</button>`;
-  const [cb,,sel,vol,tst]=r.children;cb.onchange=async()=>{s.on=cb.checked;sceneInfo();r.classList.toggle("on",s.on);if(!run)return;if(!s.on&&live[k]){if(activeKeys().length<=2){s.on=true;cb.checked=true;r.classList.add("on");return;}live[k].stop();delete live[k];if(run.target==k)run.target=null;}else if(s.on&&!live[k]){const b=await loadBuf(k);if(run&&s.on&&!live[k])live[k]=makeVoice(k,master,b);}};sel.onchange=()=>{s.dir=+sel.value;if(live[k])live[k].pan(s.dir);};vol.oninput=()=>{s.vol=+vol.value;if(live[k])live[k].g.gain.value=s.vol;};tst.onclick=()=>preview(k);L.appendChild(r);});if(run&&run.target)hl(run.target);}
+  const [cb,,sel,vol,tst]=r.children;cb.onchange=async()=>{manual=true;s.on=cb.checked;sceneInfo();r.classList.toggle("on",s.on);if(!run)return;if(!s.on&&live[k]){if(activeKeys().length<=2){s.on=true;cb.checked=true;r.classList.add("on");return;}live[k].stop();delete live[k];if(run.target==k)run.target=null;}else if(s.on&&!live[k]){const b=await loadBuf(k);if(run&&s.on&&!live[k])live[k]=makeVoice(k,master,b);}};sel.onchange=()=>{manual=true;s.dir=+sel.value;if(live[k])live[k].pan(s.dir);};vol.oninput=()=>{manual=true;s.vol=+vol.value;if(live[k])live[k].g.gain.value=s.vol;};tst.onclick=()=>preview(k);L.appendChild(r);});if(run&&run.target)hl(run.target);}
 function makeVoice(k,dest,buf){const s=state[k],g=ctx.createGain();g.gain.value=s.vol;const p=ctx.createPanner();p.panningModel="HRTF";p.distanceModel="inverse";
   const lp=ctx.createBiquadFilter();lp.type="lowpass";lp.Q.value=0.5;const rg=ctx.createGain();
   const pan=a=>{const r=a*Math.PI/180,back=Math.pow((1-Math.cos(r))/2,2);p.positionX.value=Math.sin(r)*1.5;p.positionY.value=0;p.positionZ.value=-Math.cos(r)*1.5;lp.frequency.setTargetAtTime(18000*Math.pow(2500/18000,back),ctx.currentTime,0.05);rg.gain.setTargetAtTime(1-0.35*back,ctx.currentTime,0.05);};pan(s.dir);g.connect(lp);lp.connect(rg);rg.connect(p);p.connect(dest);
@@ -286,7 +287,7 @@ function levelChanged(){showLvl();if(!run||run.ph>=4)return;clearTimeout(lvlTime
   if(run.target)setTarget(run.target);cmd(["lvl"+lvlEl.value],run.target);hl(run.target);},900);}
 function hl(k){document.querySelectorAll(".snd.target").forEach(e=>e.classList.remove("target"));if(k)document.getElementById("r_"+k).classList.add("target");}
 function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
-async function startSession(){try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>window._wl=l).catch(()=>{});}catch(e){}initAudio();ctx.resume();if(autoRand.checked)randomize();
+async function startSession(){try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>window._wl=l).catch(()=>{});}catch(e){}initAudio();ctx.resume();if(!manual)randomize();sceneInfo(true);
   const active=KEYS.filter(k=>state[k].on);if(active.length<2){document.getElementById("phase").textContent="Выберите хотя бы 2 звука";return;}
   start.dataset.busy=1;start.classList.add("loading");document.body.classList.add("running");document.getElementById("phase").textContent="Загрузка…";start.textContent="Загрузка…";document.getElementById("sceneNow").textContent="Загружаю звуки…";let bl;try{bl=await Promise.all(active.map(loadBuf));}catch(e){start.classList.remove("loading");start.textContent="▶ Начать";document.body.classList.remove("running");document.getElementById("sceneNow").textContent="Не удалось загрузить звуки";delete start.dataset.busy;return;}
   active.forEach((k,i)=>live[k]=makeVoice(k,master,bl[i]));
@@ -307,7 +308,7 @@ vvol.oninput=vals;vrate.oninput=vals;document.getElementById("voice").addEventLi
 document.querySelectorAll(".dots").forEach(d=>{for(let i=1;i<=5;i++){const b=document.createElement("button");b.setAttribute("aria-label","Уровень "+i);b.onclick=()=>{lvlEl.value=i;levelChanged();};d.appendChild(b);}});
 document.querySelectorAll(".stage .pm").forEach(b=>b.onclick=()=>{lvlEl.value=+lvlEl.value+ +b.dataset.d;levelChanged();});
 lvlEl.oninput=levelChanged;lvlDown.onclick=()=>{lvlEl.value=+lvlEl.value-1;levelChanged();};lvlUp.onclick=()=>{lvlEl.value=+lvlEl.value+1;levelChanged();};const scEl=document.getElementById("scene");scEl.innerHTML=`<option value="random">случайная</option>`+Object.entries(SCENES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("");scEl.onchange=()=>{if(!run)randomize();};
-const chips=document.getElementById("sceneChips");[["random","Случайная"],...Object.entries(SCENES).map(([k,v])=>[k,v.n])].forEach(([k,n])=>{const b=document.createElement("button");b.className="chip";b.textContent=n;b.dataset.k=k;b.onclick=()=>{scEl.value=k;scEl.onchange();chipState();};chips.appendChild(b);});
+const chips=document.getElementById("sceneChips");[["random","Случайная"],...Object.entries(SCENES).map(([k,v])=>[k,v.n])].forEach(([k,n])=>{const b=document.createElement("button");b.className="chip";b.textContent=n;b.dataset.k=k;b.onclick=()=>{manual=false;scEl.value=k;scEl.onchange();chipState();};chips.appendChild(b);});
 function chipState(){[...chips.children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.k==scEl.value));}chipState();
 const durEl=document.getElementById("dur");
 const DUR={3:[1.25,1.25,0.5],6:[2.5,2.5,1],12:[5,5,2]};
