@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тренировка внимания</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--fg:#222;--mut:#777;--acc:#2f6f5e;--hl:#e3f1ec;--bd:#ddd}
+@media (prefers-color-scheme:dark){:root{--bg:#16181a;--card:#202326;--fg:#eee;--mut:#999;--acc:#6cc5a8;--hl:#24403a;--bd:#333}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 -apple-system,system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:8px 0 4px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:12px 0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.snd{display:grid;grid-template-columns:24px 1fr 110px 90px 34px;gap:8px;align-items:center;padding:6px;border-radius:8px}
+.snd.on{background:var(--hl)}
+.snd.target{outline:2px solid var(--acc)}
+button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg);cursor:pointer}
+button.pri.on{background:#b5473a;border-color:#b5473a}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+select,input[type=number]{font:inherit;padding:4px;border-radius:6px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
+input[type=number]{width:60px}
+input[type=range]{width:100%}
+.mut{color:var(--mut);font-size:14px}
+#status{font-size:18px;height:280px;overflow:hidden}
+#cmd{font-size:clamp(24px,5vw,34px);line-height:1.25;font-weight:600;color:var(--acc);margin-top:6px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:520px){.snd{grid-template-columns:24px 1fr 90px;}.snd .vol,.snd .tst{grid-column:2/4}}
+</style>
+</head>
+<body><main>
+<h1>Тренировка внимания</h1>
+<div class="mut">На iPhone выключите беззвучный режим, иначе звуки не будут слышны. По мотивам ATT. Записи: freesound.org (CC0). Используйте наушники: звуки разнесены в пространстве.</div>
+
+<div class="card">
+  <div class="row">
+    <button class="pri" id="start">▶ Начать</button>
+    <button id="stop" hidden>■ Стоп</button>
+    <label>Обстановка <select id="scene"></select></label>
+    <button id="rand">🎲 Случайный набор</button>
+    <input type="checkbox" id="autoRand" hidden>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <label>Длительность
+      <select id="dur"><option value="3">3 мин</option><option value="6">6 мин</option><option value="12" selected>12 мин (как в ATT)</option></select></label>
+    <span class="mut" id="durInfo"></span>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button id="lvlDown" aria-label="Легче">−</button>
+    <label style="flex:1;min-width:0">Сложность: <b id="lvlTxt"></b> <span class="mut">(можно менять во время сеанса)</span><input type="range" id="lvl" min="1" max="5" step="1" value="3"></label>
+    <button id="lvlUp" aria-label="Сложнее">+</button>
+  </div>
+  <div class="mut" id="sceneNow"></div>
+  <div class="mut" id="lvlInfo"></div>
+  <label class="mut"><input type="checkbox" id="adjCnt" checked> менять число звуков вместе со сложностью во время сеанса</label>
+  <div id="status" class="card" style="margin-bottom:0"><div id="phase" class="mut">Готово к запуску</div><div id="cmd"></div></div>
+</div>
+
+<div class="card">
+  <div class="row" hidden>
+    <label>Выборочное <input type="number" id="p1" value="5" min="0" step="0.5"></label>
+    <label>Переключение <input type="number" id="p2" value="5" min="0" step="0.5"></label>
+    <label>Распределённое <input type="number" id="p3" value="2" min="0" step="0.5"></label>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label>Порядок переключений
+      <select id="order"><option value="random">случайный</option><option value="cycle">по кругу</option></select></label>
+    <label><input type="checkbox" id="sayDir" checked> называть направление</label>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label style="flex:1">Громкость звуков <input type="range" id="mvol" min="0" max="1" step="0.01" value="0.7"></label>
+    <label style="flex:1">Громкость голоса <input type="range" id="vvol" min="0" max="1" step="0.05" value="1"></label>
+    <label style="flex:1">Темп речи <input type="range" id="vrate" min="0.6" max="1.4" step="0.05" value="0.9"></label>
+  </div>
+  <div class="row" style="margin-top:8px"><label>Голос <select id="voice"></select></label></div>
+</div>
+
+<div class="card">
+  <b>Звуки</b> <span class="mut">— отметьте 5–8, задайте направление и громкость, ♪ — прослушать</span>
+  <div id="list" style="margin-top:8px"></div>
+</div>
+</main>
+<script>
+const stopBtn=document.getElementById("stop");
+const DIRS=[["спереди",0],["справа спереди",45],["справа",90],["справа сзади",135],["сзади",180],["слева сзади",225],["слева",270],["слева спереди",315]];
+let ctx,master,noiseBuf,brownBuf;
+function initAudio(){
+  if(ctx)return;
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  master=ctx.createGain();master.gain.value=+mvol.value;const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=6;master.connect(comp);comp.connect(ctx.destination);
+  const n=ctx.sampleRate*4;
+  noiseBuf=ctx.createBuffer(1,n,ctx.sampleRate);brownBuf=ctx.createBuffer(1,n,ctx.sampleRate);
+  const w=noiseBuf.getChannelData(0),b=brownBuf.getChannelData(0);let last=0;
+  for(let i=0;i<n;i++){w[i]=Math.random()*2-1;last=(last+0.02*w[i])/1.02;b[i]=last*3.5;}
+}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function noiseSrc(buf){const s=ctx.createBufferSource();s.buffer=buf||noiseBuf;s.loop=true;return s;}
+function env(out,t,peak,att,dec){const g=ctx.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(0.0001,t+att+dec);g.connect(out);return g;}
+function tone(out,type,f,t,peak,att,dec,f2){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+att+dec);o.connect(env(out,t,peak,att,dec));o.start(t);o.stop(t+att+dec+0.05);}
+function burst(out,t,freq,q,peak,dec){const s=ctx.createBufferSource();s.buffer=noiseBuf;s.loopStart=0;const f=ctx.createBiquadFilter();f.type="bandpass";f.frequency.value=freq;f.Q.value=q;s.connect(f);f.connect(env(out,t,peak,0.002,dec));s.start(t,Math.random()*3);s.stop(t+dec+0.05);}
+const SOUNDS={bell:{name:"колокол"},clock:{name:"часы"},birds:{name:"птицы"},cricket:{name:"сверчки"},rain:{name:"дождь"},sea:{name:"прибой"},stream:{name:"ручей"},wind:{name:"ветер"},traffic:{name:"шоссе"},fire:{name:"костёр"},frogs:{name:"лягушки"},woodpecker:{name:"дятел"},cafe:{name:"голоса в кафе"},chimes:{name:"колокольчики"},keyboard:{name:"клавиатура"},dog:{name:"собака"},thunder:{name:"гром"},train:{name:"поезд"},cuckoo:{name:"кукушка"},leaves:{name:"шелест листвы"},bees:{name:"пчёлы"},owl:{name:"сова"},oars:{name:"плеск вёсел"},treecreak:{name:"скрип деревьев"},drips:{name:"капель"},cat:{name:"кошка"},kettle:{name:"чайник"},snowsteps:{name:"скрип снега"},chop:{name:"топор"},steps:{name:"шаги"},siren:{name:"сирена"},tram:{name:"трамвай"},pigeons:{name:"голуби"},gulls:{name:"чайки"},horn:{name:"гудок"},creak:{name:"скрип лодки"},pebbles:{name:"шорох гальки"},stove:{name:"печка"}};
+const bufs={};
+async function loadBuf(k){if(bufs[k])return bufs[k];bufs[k]=fetch("sounds/"+k+".mp3").then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>ctx.decodeAudioData(b,ok,no))).then(buf=>{const d=buf.getChannelData(0);let e=0,n=0;for(let i=0;i<d.length;i+=50){e+=d[i]*d[i];n++;}buf.norm=Math.min(4,Math.max(0.15,0.08/Math.sqrt(e/n||1e-6)));return buf;});return bufs[k];}
+const KEYS=Object.keys(SOUNDS);
+const SCENES={
+ forest:{n:"Летний лес днём",k:["birds","woodpecker","stream","chimes","dog","bell","cuckoo","leaves","bees","frogs"]},
+ night:{n:"Летняя ночь у воды",k:["cricket","frogs","stream","fire","dog","train","owl","oars","treecreak","chimes"]},
+ storm:{n:"Гроза за окном",k:["rain","thunder","clock","stove","keyboard","chimes","drips","cat","kettle","dog"]},
+ winter:{n:"Зимний вечер, метель",k:["wind","stove","clock","keyboard","bell","dog","snowsteps","chop","cat","kettle"]},
+ city:{n:"Город",k:["traffic","cafe","train","bell","dog","keyboard","clock","steps","siren","tram","pigeons"]},
+ sea:{n:"Морской берег",k:["sea","chimes","fire","cafe","dog","bell","gulls","horn","creak","pebbles"]},
+ all:{n:"Всё вперемешку",k:Object.keys(SOUNDS)}};
+let curScene="forest";
+function sceneKeys(){return SCENES[curScene].k;}
+const LEVELS={
+ 1:{n:"очень легко",cnt:[4,5],g:[14,8],seg:90,emph:1.8,dir:"both",hint:"Звук-цель будет громче остальных."},
+ 2:{n:"легко",cnt:[5,6],g:[12,5],seg:75,emph:1.4,dir:"both",hint:"Звук-цель будет чуть громче остальных."},
+ 3:{n:"средне",cnt:[6,8],g:[10,3.5],seg:60,emph:1,dir:"check",hint:"Все звуки одинаковой громкости."},
+ 4:{n:"сложно",cnt:[8,9],g:[8,2.5],seg:50,emph:1,dir:"name",hint:"Команды только по названию, без направления."},
+ 5:{n:"очень сложно",cnt:[9,10],g:[6,1.8],seg:40,emph:0.7,dir:"mix",hint:"Цель будет тише остальных, часть команд называет только направление."}};
+const lvlEl=document.getElementById("lvl");
+const L=()=>LEVELS[+lvlEl.value];
+function showLvl(){const l=L();document.getElementById("lvlTxt").textContent=l.n;document.getElementById("lvlInfo").textContent=`${l.cnt[0]}–${l.cnt[1]} звуков · переключение от ${l.g[0]} до ${l.g[1]} сек · одна цель в 1-й фазе ≈ ${l.seg} сек · ${l.hint}`;}
+const state={};KEYS.forEach((k,i)=>state[k]={on:false,dir:DIRS[i%8][1],vol:0.8});
+function randomize(){const sv=document.getElementById("scene").value;curScene=sv=="random"?(a=>a[Math.floor(Math.random()*a.length)])(Object.keys(SCENES).filter(x=>x!="all")):sv;
+  document.getElementById("sceneNow").textContent=sv=="random"?"Выпало: "+SCENES[curScene].n:"";
+  const c=L().cnt,n=Math.min(sceneKeys().length,c[0]+Math.floor(Math.random()*(c[1]-c[0]+1))),pick=[...sceneKeys()].sort(()=>Math.random()-.5).slice(0,n);const dirs=[...DIRS].sort(()=>Math.random()-.5);
+  KEYS.forEach(k=>state[k].on=false);pick.forEach((k,i)=>{state[k]={on:true,dir:dirs[i%8][1],vol:+rnd(0.6,1).toFixed(2)};});render();}
+const dirName=a=>DIRS.find(d=>d[1]==a)[0];
+function render(){const L=document.getElementById("list");L.innerHTML="";KEYS.forEach(k=>{const s=state[k],r=document.createElement("div");r.className="snd"+(s.on?" on":"");r.id="r_"+k;
+  r.innerHTML=`<input type=checkbox ${s.on?"checked":""}><span>${SOUNDS[k].name}</span><select>${DIRS.map(d=>`<option value=${d[1]} ${d[1]==s.dir?"selected":""}>${d[0]}</option>`).join("")}</select><input class=vol type=range min=0 max=1 step=0.05 value=${s.vol}><button class=tst title="Прослушать">♪</button>`;
+  const [cb,,sel,vol,tst]=r.children;cb.onchange=async()=>{s.on=cb.checked;r.classList.toggle("on",s.on);if(!run)return;if(!s.on&&live[k]){if(activeKeys().length<=2){s.on=true;cb.checked=true;r.classList.add("on");return;}live[k].stop();delete live[k];if(run.target==k)run.target=null;}else if(s.on&&!live[k]){const b=await loadBuf(k);if(run&&s.on&&!live[k])live[k]=makeVoice(k,master,b);}};sel.onchange=()=>{s.dir=+sel.value;if(live[k])live[k].pan(s.dir);};vol.oninput=()=>{s.vol=+vol.value;if(live[k])live[k].g.gain.value=s.vol;};tst.onclick=()=>preview(k);L.appendChild(r);});if(run&&run.target)hl(run.target);}
+function makeVoice(k,dest,buf){const s=state[k],g=ctx.createGain();g.gain.value=s.vol;const p=ctx.createPanner();p.panningModel="HRTF";p.distanceModel="inverse";
+  const lp=ctx.createBiquadFilter();lp.type="lowpass";lp.Q.value=0.5;const rg=ctx.createGain();
+  const pan=a=>{const r=a*Math.PI/180,back=Math.pow((1-Math.cos(r))/2,2);p.positionX.value=Math.sin(r)*1.5;p.positionY.value=0;p.positionZ.value=-Math.cos(r)*1.5;lp.frequency.setTargetAtTime(18000*Math.pow(2500/18000,back),ctx.currentTime,0.05);rg.gain.setTargetAtTime(1-0.35*back,ctx.currentTime,0.05);};pan(s.dir);g.connect(lp);lp.connect(rg);rg.connect(p);p.connect(dest);
+  const f=ctx.createGain();f.gain.setValueAtTime(0,ctx.currentTime);f.gain.linearRampToValueAtTime(buf.norm||1,ctx.currentTime+1.5);f.connect(g);
+  const D=buf.duration,XF=Math.min(3,D/4),N=64,fin=new Float32Array(N),fout=new Float32Array(N);for(let i=0;i<N;i++){fin[i]=Math.sin(i/(N-1)*Math.PI/2);fout[i]=Math.cos(i/(N-1)*Math.PI/2);}
+  const srcs=new Set();let alive=true,timer;
+  function seg(at,off,first){const sr=ctx.createBufferSource(),e=ctx.createGain();sr.buffer=buf;sr.connect(e);e.connect(f);
+    const end=at+(D-off);if(first)e.gain.setValueAtTime(1,at);else{e.gain.setValueAtTime(0,at);e.gain.setValueCurveAtTime(fin,at,XF);}
+    e.gain.setValueCurveAtTime(fout,end-XF,XF);sr.start(at,off);sr.stop(end+0.05);srcs.add(sr);sr.onended=()=>{srcs.delete(sr);e.disconnect();};
+    const nx=end-XF;timer=setTimeout(()=>{if(alive)seg(nx,0,false);},Math.max(0,(nx-ctx.currentTime-1)*1000));}
+  seg(ctx.currentTime+0.02,Math.random()*Math.max(0,D-3*XF),true);
+  const stop=()=>{alive=false;clearTimeout(timer);srcs.forEach(x=>{try{x.stop(ctx.currentTime+0.5)}catch(e){}});};
+  return{g,pan,stop(){alive=false;stop();g.gain.setTargetAtTime(0,ctx.currentTime,0.1);setTimeout(()=>g.disconnect(),600);}};}
+let previewV;
+async function preview(k){initAudio();ctx.resume();const buf=await loadBuf(k);if(previewV)previewV.stop();previewV=makeVoice(k,master,buf);const v=previewV;setTimeout(()=>{v.stop();if(previewV===v)previewV=null;},6000);}
+// speech
+let voices=[];
+function loadVoices(){voices=speechSynthesis.getVoices().filter(v=>v.lang.startsWith("ru"));const sel=document.getElementById("voice");sel.innerHTML=`<option value="rec">Chris (записанный голос)</option>`+voices.map((v,i)=>`<option value=${i}>${v.name} (системный)</option>`).join("");}
+speechSynthesis.onvoiceschanged=loadVoices;loadVoices();
+const VTEXTS=/*VTEXTS*/{"intro": "Сядьте удобно. Смотрите в одну точку перед собой. Не боритесь с мыслями — просто следуйте командам.", "remind": "Если внимание ушло — спокойно верните его.", "ph2": "Теперь переключайте внимание по командам. Сразу переходите к звуку, который я назову.", "ph3": "Теперь слушайте все звуки сразу. Старайтесь услышать как можно больше одновременно.", "ph3rem": "Все звуки сразу.", "end": "Сеанс окончен. Обратите внимание, как вы себя чувствуете.", "lvl1": "Уровень: очень легко. Нужный звук будет заметно громче остальных.", "lvl2": "Уровень: легко. Нужный звук будет чуть громче остальных.", "lvl3": "Уровень: средний. Все звуки одинаковой громкости.", "lvl4": "Уровень: сложно. Я буду называть только звук, без направления.", "lvl5": "Уровень: очень сложно. Нужный звук будет тише остальных. Иногда я назову только направление.", "name_bell": "Колокол", "only_bell": "Слушайте только колокол.", "now_bell": "Теперь слушайте только колокол.", "name_clock": "Часы", "only_clock": "Слушайте только часы.", "now_clock": "Теперь слушайте только часы.", "name_birds": "Птицы", "only_birds": "Слушайте только птиц.", "now_birds": "Теперь слушайте только птиц.", "name_cricket": "Сверчки", "only_cricket": "Слушайте только сверчков.", "now_cricket": "Теперь слушайте только сверчков.", "name_rain": "Дождь", "only_rain": "Слушайте только дождь.", "now_rain": "Теперь слушайте только дождь.", "name_sea": "Прибой", "only_sea": "Слушайте только прибой.", "now_sea": "Теперь слушайте только прибой.", "name_stream": "Ручей", "only_stream": "Слушайте только ручей.", "now_stream": "Теперь слушайте только ручей.", "name_wind": "Ветер", "only_wind": "Слушайте только ветер.", "now_wind": "Теперь слушайте только ветер.", "name_traffic": "Шоссе", "only_traffic": "Слушайте только шум шоссе.", "now_traffic": "Теперь слушайте только шум шоссе.", "name_fire": "Костёр", "only_fire": "Слушайте только костёр.", "now_fire": "Теперь слушайте только костёр.", "name_frogs": "Лягушки", "only_frogs": "Слушайте только лягушек.", "now_frogs": "Теперь слушайте только лягушек.", "name_woodpecker": "Дятел", "only_woodpecker": "Слушайте только дятла.", "now_woodpecker": "Теперь слушайте только дятла.", "name_cafe": "Голоса в кафе", "only_cafe": "Слушайте только голоса в кафе.", "now_cafe": "Теперь слушайте только голоса в кафе.", "name_chimes": "Колокольчики", "only_chimes": "Слушайте только колокольчики.", "now_chimes": "Теперь слушайте только колокольчики.", "name_keyboard": "Клавиатура", "only_keyboard": "Слушайте только клавиатуру.", "now_keyboard": "Теперь слушайте только клавиатуру.", "name_dog": "Собака", "only_dog": "Слушайте только собаку.", "now_dog": "Теперь слушайте только собаку.", "name_thunder": "Гром", "only_thunder": "Слушайте только гром.", "now_thunder": "Теперь слушайте только гром.", "name_train": "Поезд", "only_train": "Слушайте только поезд.", "now_train": "Теперь слушайте только поезд.", "name_cuckoo": "Кукушка", "only_cuckoo": "Слушайте только кукушку.", "now_cuckoo": "Теперь слушайте только кукушку.", "name_leaves": "Шелест листвы", "only_leaves": "Слушайте только шелест листвы.", "now_leaves": "Теперь слушайте только шелест листвы.", "name_bees": "Пчёлы", "only_bees": "Слушайте только пчёл.", "now_bees": "Теперь слушайте только пчёл.", "name_owl": "Сова", "only_owl": "Слушайте только сову.", "now_owl": "Теперь слушайте только сову.", "name_oars": "Плеск вёсел", "only_oars": "Слушайте только плеск вёсел.", "now_oars": "Теперь слушайте только плеск вёсел.", "name_treecreak": "Скрип деревьев", "only_treecreak": "Слушайте только скрип деревьев.", "now_treecreak": "Теперь слушайте только скрип деревьев.", "name_drips": "Капель", "only_drips": "Слушайте только капель.", "now_drips": "Теперь слушайте только капель.", "name_cat": "Кошка", "only_cat": "Слушайте только кошку.", "now_cat": "Теперь слушайте только кошку.", "name_kettle": "Чайник", "only_kettle": "Слушайте только чайник.", "now_kettle": "Теперь слушайте только чайник.", "name_snowsteps": "Скрип снега", "only_snowsteps": "Слушайте только скрип снега.", "now_snowsteps": "Теперь слушайте только скрип снега.", "name_chop": "Топор", "only_chop": "Слушайте только топор.", "now_chop": "Теперь слушайте только топор.", "name_steps": "Шаги", "only_steps": "Слушайте только шаги.", "now_steps": "Теперь слушайте только шаги.", "name_siren": "Сирена", "only_siren": "Слушайте только сирену.", "now_siren": "Теперь слушайте только сирену.", "name_tram": "Трамвай", "only_tram": "Слушайте только трамвай.", "now_tram": "Теперь слушайте только трамвай.", "name_pigeons": "Голуби", "only_pigeons": "Слушайте только голубей.", "now_pigeons": "Теперь слушайте только голубей.", "name_gulls": "Чайки", "only_gulls": "Слушайте только чаек.", "now_gulls": "Теперь слушайте только чаек.", "name_horn": "Гудок", "only_horn": "Слушайте только гудок.", "now_horn": "Теперь слушайте только гудок.", "name_creak": "Скрип лодки", "only_creak": "Слушайте только скрип лодки.", "now_creak": "Теперь слушайте только скрип лодки.", "name_pebbles": "Шорох гальки", "only_pebbles": "Слушайте только шорох гальки.", "now_pebbles": "Теперь слушайте только шорох гальки.", "name_stove": "Печка", "only_stove": "Слушайте только печку.", "now_stove": "Теперь слушайте только печку.", "dir_0": "спереди", "dir_45": "справа спереди", "dir_90": "справа", "dir_135": "справа сзади", "dir_180": "сзади", "dir_225": "слева сзади", "dir_270": "слева", "dir_315": "слева спереди"};
+const vbufs={};
+function loadClip(id){if(!vbufs[id])vbufs[id]=fetch("voice/"+id+".mp3").then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>ctx.decodeAudioData(b,ok,no)));return vbufs[id];}
+const useRec=()=>document.getElementById("voice").value=="rec";
+function ph(ids){return{clips:ids,text:ids.map(i=>VTEXTS[i]||"").join(" ").replace(/(^|\. )(.)/g,(m,a,c)=>a+c.toUpperCase())};}
+let speaking=false,pending=null,voiceSrc=null;
+function say(e){if(speaking){pending=e;return;}speakNow(e);}
+async function playClips(ids){initAudio();for(const id of ids){if(!speaking)return;const b=await loadClip(id);if(!speaking)return;await new Promise(ok=>{const s=ctx.createBufferSource(),g=ctx.createGain();g.gain.value=+vvol.value*1.4;s.buffer=b;s.connect(g);g.connect(ctx.destination);s.onended=ok;voiceSrc=s;s.start();});await new Promise(ok=>setTimeout(ok,150));}}
+function tts(text){return new Promise(ok=>{const u=new SpeechSynthesisUtterance(text);u.lang="ru-RU";const v=voices[+document.getElementById("voice").value];if(v)u.voice=v;u.rate=+vrate.value;u.volume=+vvol.value;u.onend=ok;u.onerror=ok;speechSynthesis.speak(u);});}
+function speakNow(e){speaking=true;document.getElementById("cmd").textContent=e.text;hl(e.k);
+  const done=()=>{if(!speaking)return;speaking=false;if(e.end){setTimeout(stopSession,1500);return;}if(pending){const n=pending;pending=null;speakNow(n);}};
+  (useRec()&&e.clips?playClips(e.clips).catch(()=>tts(e.text)):tts(e.text)).then(done);}
+// session
+let live={},run=null,tick,lvlTimer;
+const PH=["Подготовка","1. Выборочное внимание","2. Переключение","3. Распределённое внимание","Завершено"];
+const activeKeys=()=>Object.keys(live);
+function label(k){const l=L(),a="dir_"+state[k].dir,n="name_"+k;
+  if(l.dir=="name")return[n];
+  if(l.dir=="check")return sayDir.checked?[n,a]:[n];
+  if(l.dir=="mix"){const uniq=activeKeys().filter(x=>state[x].dir==state[k].dir).length==1;if(uniq&&Math.random()<0.5)return[a];return[n];}
+  return[n,a];}
+function setTarget(k){if(run&&run.target&&live[run.target])live[run.target].g.gain.setTargetAtTime(state[run.target].vol,ctx.currentTime,0.3);
+  if(run)run.target=k;if(k&&live[k])live[k].g.gain.setTargetAtTime(state[k].vol*L().emph,ctx.currentTime,0.3);}
+function pickOther(prev){const a=activeKeys();if(order.value=="cycle"&&run.ph==2){run.ci=(run.ci+1)%a.length;return a[run.ci];}let k;do k=a[Math.floor(Math.random()*a.length)];while(k==prev&&a.length>1);return k;}
+function cmd(ids,k,extra){setTarget(k);say(Object.assign(ph(ids),{k},extra||{}));}
+function enter(ph,el){const r=run;r.ph=ph;document.getElementById("phase").dataset.ph=PH[ph];
+  if(ph==0){cmd(["intro"],null);r.nextAt=1e9;}
+  if(ph==1){const k=pickOther(null);cmd(L().dir=="both"||(L().dir=="check"&&sayDir.checked)?["only_"+k,"dir_"+state[k].dir]:["only_"+k],k);r.segEnd=el+L().seg;r.nextAt=el+25;}
+  if(ph==2){cmd(["ph2"],null);r.nextAt=el+5;}
+  if(ph==3){cmd(["ph3"],null);r.nextAt=el+30;}
+  if(ph==4){clearInterval(tick);cmd(["end"],null,{end:true});}}
+function step(ph,el){const r=run;
+  if(ph==1){if(el>=r.segEnd||!r.target||!live[r.target]){const k=pickOther(r.target);cmd(L().dir=="both"||(L().dir=="check"&&sayDir.checked)?["now_"+k,"dir_"+state[k].dir]:["now_"+k],k);r.segEnd=el+L().seg;r.nextAt=el+25;}
+    else{cmd(["name_"+r.target,"remind"],r.target);r.nextAt=Math.min(el+rnd(20,30),r.segEnd);}}
+  if(ph==2){const fr=(el-r.b[2])/(r.b[3]-r.b[2]),g=L().g;const k=pickOther(r.target);cmd(label(k),k);r.nextAt=el+g[0]-(g[0]-g[1])*fr;}
+  if(ph==3){cmd(["ph3rem"],null);r.nextAt=el+30;}}
+async function addSound(){const free=sceneKeys().filter(k=>!state[k].on);if(!free.length)return;const k=free[Math.floor(Math.random()*free.length)];
+  const used=activeKeys().map(x=>state[x].dir);const dirs=DIRS.map(d=>d[1]).sort((a,b)=>used.filter(u=>u==a).length-used.filter(u=>u==b).length||Math.random()-.5);
+  state[k]={on:true,dir:dirs[0],vol:+rnd(0.6,1).toFixed(2)};render();const buf=await loadBuf(k);if(run&&state[k].on&&!live[k])live[k]=makeVoice(k,master,buf);}
+function removeSound(){const c=activeKeys().filter(k=>!run||k!=run.target);if(activeKeys().length<=2||!c.length)return;const k=c[Math.floor(Math.random()*c.length)];live[k].stop();delete live[k];state[k].on=false;render();}
+function levelChanged(){showLvl();if(!run||run.ph>=4)return;clearTimeout(lvlTimer);lvlTimer=setTimeout(()=>{const l=L();
+  if(adjCnt.checked){const want=Math.round((l.cnt[0]+l.cnt[1])/2);let n=activeKeys().length;while(n<want){addSound();n++;}while(n>want&&n>2){removeSound();n--;}}
+  if(run.target)setTarget(run.target);cmd(["lvl"+lvlEl.value],run.target);hl(run.target);},900);}
+function hl(k){document.querySelectorAll(".snd.target").forEach(e=>e.classList.remove("target"));if(k)document.getElementById("r_"+k).classList.add("target");}
+function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
+async function startSession(){try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>window._wl=l).catch(()=>{});}catch(e){}initAudio();ctx.resume();if(autoRand.checked)randomize();
+  const active=KEYS.filter(k=>state[k].on);if(active.length<2){document.getElementById("phase").textContent="Выберите хотя бы 2 звука";return;}
+  start.dataset.busy=1;document.getElementById("phase").textContent="Загрузка звуков…";let bl;try{bl=await Promise.all(active.map(loadBuf));}catch(e){document.getElementById("phase").textContent="Не удалось загрузить звуки";delete start.dataset.busy;return;}
+  active.forEach((k,i)=>live[k]=makeVoice(k,master,bl[i]));
+  const P=[+p1.value*60,+p2.value*60,+p3.value*60],b=[0,8,8+P[0],8+P[0]+P[1],8+P[0]+P[1]+P[2]];
+  run={b,ph:-1,nextAt:0,target:null,ci:-1,t0:performance.now()};delete start.dataset.busy;setBtn(true);
+  tick=setInterval(()=>{if(!run)return;const el=(performance.now()-run.t0)/1000;let ph=0;while(ph<4&&el>=b[ph+1])ph++;
+    if(ph!=run.ph)enter(ph,el);else if(el>=run.nextAt)step(ph,el);
+    if(run&&run.ph<4)document.getElementById("phase").textContent=PH[run.ph]+" · "+fmt(el)+" / "+fmt(b[4]);},250);}
+function stopSession(){clearInterval(tick);clearTimeout(lvlTimer);run=null;Object.values(live).forEach(v=>v.stop());live={};speaking=false;pending=null;speechSynthesis.cancel();try{voiceSrc&&voiceSrc.stop()}catch(e){};hl(null);setBtn(false);document.getElementById("phase").textContent="Остановлено";}
+function setBtn(on){start.textContent=on?"■ Остановить":"▶ Начать";start.classList.toggle("on",on);start.disabled=false;}
+start.onclick=()=>{if(run)stopSession();else if(!start.dataset.busy)startSession();};stopBtn.onclick=stopSession;rand.onclick=randomize;mvol.oninput=()=>{if(master)master.gain.value=+mvol.value;};
+lvlEl.oninput=levelChanged;lvlDown.onclick=()=>{lvlEl.value=+lvlEl.value-1;levelChanged();};lvlUp.onclick=()=>{lvlEl.value=+lvlEl.value+1;levelChanged();};const scEl=document.getElementById("scene");scEl.innerHTML=`<option value="random">случайная</option>`+Object.entries(SCENES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("");scEl.onchange=()=>{if(!run)randomize();};
+const durEl=document.getElementById("dur");
+const DUR={3:[1.25,1.25,0.5],6:[2.5,2.5,1],12:[5,5,2]};
+const fm=v=>{const t=Math.round(+v*60);return ((t>=60?Math.floor(t/60)+" мин ":"")+(t%60?t%60+" с":"")).trim();};
+function applyDur(){const d=DUR[durEl.value];p1.value=d[0];p2.value=d[1];p3.value=d[2];
+  document.getElementById("durInfo").textContent=`выборочное ${fm(p1.value)} · переключение ${fm(p2.value)} · распределённое ${fm(p3.value)}`;}
+durEl.onchange=applyDur;applyDur();
+showLvl();
+randomize();
+</script>
+</body></html>
