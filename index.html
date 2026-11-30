@@ -45,7 +45,8 @@ body.running .pausebox{display:flex}
 body.running.paused #restartBtn{visibility:visible}
 .sec{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:10px 22px;font-weight:600;min-height:44px}
 .link{border:0;background:none;color:var(--mut);font-size:14px;padding:6px 10px}
-#sceneNow{font-size:14px;line-height:20px;height:20px;color:var(--mut);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#sceneNow:empty{display:none}
+#sceneNow{font-size:14px;line-height:20px;color:var(--mut);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .chips{position:relative;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 50%;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));scrollbar-width:none;-webkit-overflow-scrolling:touch;
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
 .chips::-webkit-scrollbar{display:none}
@@ -231,7 +232,7 @@ function randomize(){const sv=document.getElementById("scene").value;curScene=sv
   
   const n=countFor(),pick=[...sceneKeys()].sort(()=>Math.random()-.5).slice(0,n);const dirs=[...DIRS].sort(()=>Math.random()-.5);
   KEYS.forEach(k=>state[k].on=false);pick.forEach((k,i)=>{state[k]={on:true,dir:dirs[i%8][1],vol:+rnd(0.6,1).toFixed(2)};});render();sceneInfo();}
-function sceneInfo(force){if(!force&&!run&&!manual&&document.getElementById("scene").value=="random"){document.getElementById("sceneNow").textContent="Обстановка выпадет при старте";return;}document.getElementById("sceneNow").textContent=SCENES[curScene].n;showLvl();}
+function sceneInfo(force){if(!force&&!run&&!manual&&document.getElementById("scene").value=="random"){document.getElementById("sceneNow").textContent="Обстановка выпадет при старте";return;}document.getElementById("sceneNow").textContent="";showLvl();}
 function countFor(){const c=L().cnt;return Math.min(sceneKeys().length,Math.round((c[0]+c[1])/2));}
 const plur=n=>n%10==1&&n%100!=11?"звук":(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?"звука":"звуков";
 const dirName=a=>DIRS.find(d=>d[1]==a)[0];
@@ -317,7 +318,7 @@ function hl(k){document.querySelectorAll(".snd.target").forEach(e=>e.classList.r
 function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
 async function startSession(){initAudio();if(player)player.play().catch(()=>{});try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>window._wl=l).catch(()=>{});}catch(e){}initAudio();ctx.resume();if(!manual)randomize();sceneInfo(true);
   const active=KEYS.filter(k=>state[k].on);if(active.length<2){setPhase("Выберите хотя бы 2 звука");return;}
-  if(window.scrollY>0)window.scrollTo({top:0,behavior:"smooth"});start.dataset.busy=1;start.classList.add("loading");document.body.classList.add("running");setPhase("Загрузка…");ico("play","Загрузка");document.getElementById("sceneNow").textContent="Загружаю звуки…";let bl;try{bl=await Promise.all(active.map(loadBuf));if(useRec()){await Promise.all(["intro",...active.flatMap(k=>["only_"+k,"name_"+k])].map(id=>loadClip(id).catch(()=>{})));Object.keys(VTEXTS).forEach(id=>loadClip(id).catch(()=>{}));}}catch(e){start.classList.remove("loading");ico("play","Начать");document.body.classList.remove("running");document.getElementById("sceneNow").textContent="Не удалось загрузить звуки";delete start.dataset.busy;return;}
+  if(window.scrollY>0)window.scrollTo({top:0,behavior:"smooth"});start.dataset.busy=1;start.classList.add("loading");document.body.classList.add("running");setPhase("Загрузка…");ico("play","Загрузка");let bl;try{bl=await Promise.all(active.map(loadBuf));if(useRec()){await Promise.all(["intro",...active.flatMap(k=>["only_"+k,"name_"+k])].map(id=>loadClip(id).catch(()=>{})));Object.keys(VTEXTS).forEach(id=>loadClip(id).catch(()=>{}));}}catch(e){start.classList.remove("loading");ico("play","Начать");document.body.classList.remove("running");document.getElementById("sceneNow").textContent="Не удалось загрузить звуки";delete start.dataset.busy;return;}
   newBuses();active.forEach((k,i)=>live[k]=makeVoice(k,bus,bl[i]));
   const P=[+p1.value*60,+p2.value*60,+p3.value*60],b=[0,16,16+P[0],16+P[0]+P[1],16+P[0]+P[1]+P[2]];
   run={b,ph:-1,nextAt:0,target:null,ci:-1,t0:performance.now(),lastLvl:+lvlEl.value};delete start.dataset.busy;start.classList.remove("loading");sceneInfo();setBtn(true);setMedia("playing");
