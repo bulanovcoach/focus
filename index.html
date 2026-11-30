@@ -329,7 +329,7 @@ function stopSession(){setMedia("none");setTimeout(()=>{if(player&&!run)player.p
   const kill=()=>{vs.forEach(v=>v.stop(true));try{src&&src.stop()}catch(e){};try{b&&b.disconnect();vb&&vb.disconnect()}catch(e){}};
   if(hard||!ctx)kill();else{ramp(b,0,0.25);ramp(vb,0,0.25);setTimeout(kill,320);}hl(null);setBtn(false);setPhase("");}
 function setBtn(on){on?ico("pause","Пауза"):ico("play","Начать");start.classList.toggle("on",on);start.disabled=false;document.body.classList.toggle("running",on);if(!on)document.getElementById("cmd").textContent="";}
-function pauseSession(){if(!run||run.paused)return;run.paused=true;run.pAt=performance.now();ramp(bus,0,0.2);ramp(vbus,0,0.2);const pr=run;setTimeout(()=>{if(pr.paused)ctx.suspend();},240);setMedia("paused");try{speechSynthesis.pause()}catch(e){}
+function pauseSession(){if(!run||run.paused)return;run.paused=true;run.pAt=performance.now();ramp(bus,0,0.2);ramp(vbus,0,0.2);const pr=run;if(!player)setTimeout(()=>{if(pr.paused)ctx.suspend();},240);setMedia("paused");try{speechSynthesis.pause()}catch(e){}
   ico("play","Продолжить");start.classList.remove("on");document.body.classList.add("paused");const el=(run.pAt-run.t0)/1000;setPhase("Пауза",fmt(el)+" / "+fmt(run.b[4]));}
 function resumeSession(){if(!run||!run.paused)return;run.t0+=performance.now()-run.pAt;run.paused=false;if(player)player.play().catch(()=>{});setMedia("playing");ctx.resume().then(()=>{ramp(bus,1,0.25);ramp(vbus,1,0.25);});try{speechSynthesis.resume()}catch(e){}document.body.classList.remove("paused");setBtn(true);}
 try{if("mediaSession" in navigator){navigator.mediaSession.setActionHandler("play",()=>{if(run&&run.paused)resumeSession();});navigator.mediaSession.setActionHandler("pause",()=>{if(run&&!run.paused)pauseSession();});
