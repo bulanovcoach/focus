@@ -2,9 +2,15 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Тренировка внимания</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Тренировка внимания — тренажёр по мотивам ATT</title>
+<meta name="description" content="Аудиотренажёр внимания по мотивам ATT: выборочное, переключение и распределённое внимание в 3D-звуке. Бесплатно, без регистрации.">
+<link rel="canonical" href="https://sposob.me/focus/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:url" content="https://sposob.me/focus/">
+<meta property="og:title" content="Тренировка внимания — тренажёр по мотивам ATT">
+<meta property="og:description" content="Аудиотренажёр внимания по мотивам ATT: выборочное, переключение и распределённое внимание в 3D-звуке.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
 <style>
@@ -102,7 +108,7 @@ input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px}
 </style>
 </head>
 <body><main>
-
+<h1>Тренировка внимания</h1>
 <section class="hero">
   <button id="start" aria-label="Начать"><svg viewBox="0 0 24 24" width="56" height="56" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg></button>
   <button id="stop" hidden>■ Стоп</button>
@@ -184,7 +190,7 @@ function seekTo(t){if(!run)return;t=Math.max(0,Math.min(run.b[4]-1,t));const now
   let ph=0;while(ph<4&&t>=run.b[ph+1])ph++;if(ph!==run.ph){run.ph=-1;}else if(ph==1){run.segEnd=t+5;run.nextAt=t+2;}else{run.nextAt=t+2;}
   if(run.paused)setPhase("Пауза",fmt(t)+" / "+fmt(run.b[4]));setPos();}
 function setMedia(st){try{if("mediaSession" in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:"Тренировка внимания",artist:SCENES&&curScene?SCENES[curScene].n:""});navigator.mediaSession.playbackState=st;}}catch(e){}}
-let ctx,master,noiseBuf,brownBuf;
+let ctx,master;
 function initAudio(){
   if(ctx)return;
   ctx=new (window.AudioContext||window.webkitAudioContext)();
@@ -192,16 +198,8 @@ function initAudio(){
   if(IOS&&ctx.createMediaStreamDestination){outNode=ctx.createMediaStreamDestination();comp.connect(outNode);player=document.createElement("audio");player.setAttribute("playsinline","");player.srcObject=outNode.stream;document.body.appendChild(player);}
   else{outNode=ctx.destination;comp.connect(outNode);}
   ctx.onstatechange=()=>{if(ctx.state=="interrupted"&&run&&!run.paused)ctx.resume().catch(()=>{});};
-  const n=ctx.sampleRate*4;
-  noiseBuf=ctx.createBuffer(1,n,ctx.sampleRate);brownBuf=ctx.createBuffer(1,n,ctx.sampleRate);
-  const w=noiseBuf.getChannelData(0),b=brownBuf.getChannelData(0);let last=0;
-  for(let i=0;i<n;i++){w[i]=Math.random()*2-1;last=(last+0.02*w[i])/1.02;b[i]=last*3.5;}
 }
 const rnd=(a,b)=>a+Math.random()*(b-a);
-function noiseSrc(buf){const s=ctx.createBufferSource();s.buffer=buf||noiseBuf;s.loop=true;return s;}
-function env(out,t,peak,att,dec){const g=ctx.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(0.0001,t+att+dec);g.connect(out);return g;}
-function tone(out,type,f,t,peak,att,dec,f2){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+att+dec);o.connect(env(out,t,peak,att,dec));o.start(t);o.stop(t+att+dec+0.05);}
-function burst(out,t,freq,q,peak,dec){const s=ctx.createBufferSource();s.buffer=noiseBuf;s.loopStart=0;const f=ctx.createBiquadFilter();f.type="bandpass";f.frequency.value=freq;f.Q.value=q;s.connect(f);f.connect(env(out,t,peak,0.002,dec));s.start(t,Math.random()*3);s.stop(t+dec+0.05);}
 const SOUNDS={bell:{name:"колокол"},clock:{name:"часы"},birds:{name:"птицы"},cricket:{name:"сверчки"},rain:{name:"дождь"},sea:{name:"прибой"},stream:{name:"ручей"},wind:{name:"ветер"},traffic:{name:"шоссе"},fire:{name:"костёр"},frogs:{name:"лягушки"},woodpecker:{name:"дятел"},cafe:{name:"голоса в кафе"},chimes:{name:"колокольчики"},keyboard:{name:"клавиатура"},dog:{name:"собака"},thunder:{name:"гром"},train:{name:"поезд"},cuckoo:{name:"кукушка"},leaves:{name:"шелест листвы"},bees:{name:"пчёлы"},owl:{name:"сова"},oars:{name:"плеск вёсел"},treecreak:{name:"скрип деревьев"},drips:{name:"капель"},cat:{name:"кошка"},kettle:{name:"чайник"},snowsteps:{name:"скрип снега"},chop:{name:"топор"},steps:{name:"шаги"},siren:{name:"сирена"},tram:{name:"трамвай"},pigeons:{name:"голуби"},gulls:{name:"чайки"},horn:{name:"гудок"},creak:{name:"скрип лодки"},pebbles:{name:"шорох гальки"},stove:{name:"печка"}};
 const bufs={};
 function toMono(b){if(b.numberOfChannels<2)return b;const m=ctx.createBuffer(1,b.length,b.sampleRate),o=m.getChannelData(0),L=b.getChannelData(0),R=b.getChannelData(1);for(let i=0;i<o.length;i++)o[i]=L[i]+R[i];return m;}
@@ -315,18 +313,18 @@ function levelChanged(){if(!run&&!manual)randomize();showLvl();if(!run||run.ph>=
   const ids=["lvl"+v],k=run.target&&live[run.target]?run.target:null,a=k?"dir_"+state[k].dir:null,withDir=l.dir=="both"||(l.dir=="check"&&sayDir.checked);
   if(run.ph==1&&k)ids.push("only_"+k,...(withDir?[a]:[]));else if(run.ph==2&&k)ids.push(...label(k));else if(run.ph==3)ids.push("ph3rem");
   cmd(ids,run.target);hl(run.target);setTimeout(showLvl,400);},900);}
-function hl(k){document.querySelectorAll(".snd.target").forEach(e=>e.classList.remove("target"));if(k)document.getElementById("r_"+k).classList.add("target");}
+function hl(k){document.querySelectorAll(".snd.target").forEach(e=>e.classList.remove("target"));if(k)document.getElementById("r_"+k)?.classList.add("target");}
 function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
 async function startSession(){initAudio();if(player)player.play().catch(()=>{});try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>window._wl=l).catch(()=>{});}catch(e){}initAudio();ctx.resume();if(!manual)randomize();sceneInfo(true);
   const active=KEYS.filter(k=>state[k].on);if(active.length<2){setPhase("Выберите хотя бы 2 звука");return;}
-  if(window.scrollY>0)window.scrollTo({top:0,behavior:"smooth"});start.dataset.busy=1;start.classList.add("loading");document.body.classList.add("running");setPhase("Загрузка…");ico("play","Загрузка");let bl;try{bl=await Promise.all(active.map(loadBuf));if(useRec()){await Promise.all(["intro",...active.flatMap(k=>["only_"+k,"name_"+k])].map(id=>loadClip(id).catch(()=>{})));Object.keys(VTEXTS).forEach(id=>loadClip(id).catch(()=>{}));}}catch(e){start.classList.remove("loading");ico("play","Начать");document.body.classList.remove("running");document.getElementById("sceneNow").textContent="Не удалось загрузить звуки";delete start.dataset.busy;return;}
+  if(window.scrollY>0)window.scrollTo({top:0,behavior:"smooth"});start.dataset.busy=1;start.classList.add("loading");document.body.classList.add("running");setPhase("Загрузка…");ico("play","Загрузка");let bl;try{bl=await Promise.all(active.map(loadBuf));if(useRec()){await Promise.all(["intro",...active.flatMap(k=>["only_"+k,"name_"+k])].map(id=>loadClip(id).catch(()=>{})));["remind","ph2","ph3","ph3rem","end",...active.map(k=>"now_"+k),...DIRS.map(d=>"dir_"+d[1])].forEach(id=>loadClip(id).catch(()=>{}));}}catch(e){start.classList.remove("loading");ico("play","Начать");document.body.classList.remove("running");document.getElementById("sceneNow").textContent="Не удалось загрузить звуки";delete start.dataset.busy;return;}
   newBuses();active.forEach((k,i)=>live[k]=makeVoice(k,bus,bl[i]));
   const P=[+p1.value*60,+p2.value*60,+p3.value*60],b=[0,16,16+P[0],16+P[0]+P[1],16+P[0]+P[1]+P[2]];
   run={b,ph:-1,nextAt:0,target:null,ci:-1,t0:performance.now(),lastLvl:+lvlEl.value};delete start.dataset.busy;start.classList.remove("loading");sceneInfo();setBtn(true);setMedia("playing");
   tick=setInterval(()=>{if(!run||run.paused)return;const el=(performance.now()-run.t0)/1000;let ph=0;while(ph<4&&el>=b[ph+1])ph++;
     if(ph!=run.ph)enter(ph,el);else if(el>=run.nextAt)step(ph,el);
     if(run&&run.ph<4){setPhase(PH[run.ph].replace(/^\d\.\s*/,""),fmt(el)+" / "+fmt(b[4]));if(Math.floor(el)!==run.lastPos){run.lastPos=Math.floor(el);setPos();}}},250);}
-function stopSession(){setMedia("none");setTimeout(()=>{if(player&&!run)player.pause();},400);const hard=!!(ctx&&ctx.state=="suspended");clearInterval(tick);document.body.classList.remove("paused");clearTimeout(lvlTimer);run=null;
+function stopSession(){try{window._wl&&window._wl.release().catch(()=>{});window._wl=null;}catch(e){}setMedia("none");setTimeout(()=>{if(player&&!run)player.pause();},400);const hard=!!(ctx&&ctx.state=="suspended");clearInterval(tick);document.body.classList.remove("paused");clearTimeout(lvlTimer);run=null;
   const vs=Object.values(live),b=bus,vb=vbus,src=voiceSrc;live={};bus=null;vbus=null;speaking=false;pending=null;speechSynthesis.cancel();
   const kill=()=>{vs.forEach(v=>v.stop(true));try{src&&src.stop()}catch(e){};try{b&&b.disconnect();vb&&vb.disconnect()}catch(e){}};
   if(hard||!ctx)kill();else{ramp(b,0,0.25);ramp(vb,0,0.25);setTimeout(kill,320);}hl(null);setBtn(false);setPhase("");}
